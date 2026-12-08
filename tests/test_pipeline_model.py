@@ -1,0 +1,156 @@
+import json, socket, time, logging
+import joblib, numpy as np, pandas as pd, pytest
+from phishdet.classify import classify, load_bundle, ModelUnavailable, LABEL_PHISHING, LABEL_LEGIT
+from phishdet.data import clean_urls
+from phishdet.train import train
+
+ALL_OK = {LABEL_PHISHING, LABEL_LEGIT}
+
+
+def test_CT_M01_divisao_sem_vazamento(trained):
+    tr, va, te = (pd.read_csv(trained["proc"] / f"{n}.csv") for n in ("train", "val", "test"))
+    assert not set(tr["url"]) & set(te["url"])
+    assert not set(tr["group"]) & set(te["group"]) and not set(tr["group"]) & set(va["group"]) and not set(va["group"]) & set(te["group"])
+    for d in (tr, va, te):
+        assert 0.35 < d["label"].mean() < 0.65          # estratificação aproximada
+
+
+def test_CT_M01_limite_por_dominio():
+    from phishdet.data import cap_per_domain
+    df = pd.DataFrame({"url": [f"https://l.ead.me/{i}" for i in range(100)] + ["https://a.com/", "https://b.org/"],
+                       "group": ["ead.me"] * 100 + ["a.com", "b.org"]})
+    out = cap_per_domain(df, 20, seed=1)
+    assert out["group"].value_counts().max() == 20 and {"a.com", "b.org"} <= set(out["group"])
+    assert out.equals(cap_per_domain(df, 20, seed=1))          # determinístico
+    assert len(cap_per_domain(df, 0, seed=1)) == len(df)       # 0 = sem limite
+
+
+def test_CT_M02_limpeza(trained):
+    rep = trained["data_report"]["limpeza_phishtank"]
+    assert rep["bruto"] > rep["apos_remover_vazios"] >= rep["apos_remover_malformadas"] >= rep["apos_duplicatas_normalizadas"]
+    ph, _ = trained["raw"]
+    df, r = clean_urls(pd.read_csv(ph))
+    assert df["url"].is_unique and df["url"].str.len().min() > 0
+
+
+def test_CT_M03_balanceamento(trained):
+    tr = pd.read_csv(trained["proc"] / "train.csv")
+    assert 0.45 <= tr["label"].mean() <= 0.55
+
+
+def test_CT_M04_artefatos_de_avaliacao(trained):
+    for f in ("metrics.json", "avaliacao.png", "cv_comparison.csv", "feature_importance.csv", "erros_amostra.csv"):
+        assert (trained["reports"] / f).exists()
+    t = trained["result"]["teste"]
+    assert {"accuracy", "precision_phishing", "recall_phishing", "f1_macro", "confusion_matrix"} <= set(t)
+
+
+def test_CT_M06_M07_baseline_e_comparacao(trained):
+    r = trained["result"]
+    assert "baseline_dummy_teste" in r and r["modelo_escolhido"] in ("LogisticRegression", "RandomForest")
+    assert {x["algoritmo"] for x in r["cv_comparacao"]} == {"LogisticRegression", "RandomForest"}
+    assert r["metas"]["supera_baseline"]       # verifica apenas o mecanismo, com dados sintéticos
+
+
+def test_CT_M09_reprodutibilidade(trained, tmp_path):
+    r2 = train(trained["proc"], tmp_path / "m2.joblib", tmp_path / "rep2", seed=1)
+    assert r2["teste"]["f1_macro"] == pytest.approx(trained["result"]["teste"]["f1_macro"], abs=1e-9)
+    assert r2["cv"]["f1_macro_media"] == pytest.approx(trained["result"]["cv"]["f1_macro_media"], abs=1e-9)
+
+
+def test_CT_M13_probabilidades(bundle):
+    X = pd.DataFrame([[0] * len(bundle["feature_names"])], columns=bundle["feature_names"])
+    p = bundle["model"].predict_proba(X)
+    assert (p >= 0).all() and (p <= 1).all() and p.sum(axis=1)[0] == pytest.approx(1.0)
+
+
+def test_CT_M13_brier_registrado(trained):
+    assert 0 <= trained["result"]["teste"]["brier"] <= 1
+
+
+def test_CT_M14_persistencia(trained, tmp_path):
+    b1 = load_bundle(trained["model"])
+    joblib.dump(b1, tmp_path / "copy.joblib"); b2 = load_bundle(tmp_path / "copy.joblib")
+    te = pd.read_csv(trained["proc"] / "test.csv")
+    from phishdet.train import feature_matrix
+    X = feature_matrix(te, b1["feature_names"])
+    assert np.array_equal(b1["model"].predict_proba(X), b2["model"].predict_proba(X))
+
+
+def test_CT_M15_ordenacao_por_contribuicao(trained):
+    imp = pd.read_csv(trained["reports"] / "feature_importance.csv")
+    assert imp["importance"].is_monotonic_decreasing and len(imp) > 3
+
+
+def test_CT_I06_classificacao_valida(bundle):
+    urls = ["google.com", "https://www.bb.com.br/", "http://192.168.1.5/login", "http://a-b-c-d.xyz/verify?id=1",
+            "https://secure.account.paypal.evil-9.com/signin", "exemplo.org/x/y/z", "http://x.top", "https://sub.sub.sub.sub.site.net/",
+            "http://paypal.com@evil.click/", "https://bücher.de/"]
+    for u in urls:
+        assert classify(u, bundle).label in ALL_OK
+
+
+def test_CT_I07_probabilidade_coerente(bundle):
+    r = classify("http://192.168.1.5/login", bundle)
+    assert 0 <= r.p_phishing <= 1 and (r.p_phishing >= 0.5) == r.is_phishing
+    assert r.confidence == pytest.approx(r.p_phishing if r.is_phishing else 1 - r.p_phishing)
+
+
+def test_CT_I08_explicacao_so_cita_fatores_reais(bundle):
+    r = classify("http://a.b.c.d.e.secure-login.xyz/x@y", bundle)
+    text = " ".join(r.factors).lower()
+    assert "ip em vez" not in text                    # não há IP na URL
+    r2 = classify("http://10.0.0.1/a@b", bundle)
+    assert "ip" in " ".join(r2.factors).lower() or "assemelha" in " ".join(r2.factors).lower()
+    assert r.factors
+
+
+def test_CT_I09_carregamento(trained, tmp_path):
+    assert load_bundle(trained["model"])["model"] is not None
+    with pytest.raises(ModelUnavailable): load_bundle(tmp_path / "nao_existe.joblib")
+    bad = tmp_path / "bad.joblib"; bad.write_bytes(b"lixo")
+    with pytest.raises(ModelUnavailable): load_bundle(bad)
+
+
+def test_CT_I10_desempenho(bundle):
+    t = []
+    for i in range(50):
+        s = time.perf_counter(); classify(f"http://site{i}-login.example.xyz/a?b={i}", bundle); t.append(time.perf_counter() - s)
+    assert max(t) <= 3.0
+
+
+def test_CT_I11_sem_acesso_a_rede(bundle, monkeypatch):
+    def boom(*a, **k): raise AssertionError("tentativa de conexão de rede")
+    monkeypatch.setattr(socket.socket, "connect", boom)
+    monkeypatch.setattr(socket, "getaddrinfo", boom)
+    assert classify("http://exemplo-teste.xyz/login", bundle).label in ALL_OK
+
+
+def test_CT_I14_nao_persistencia(bundle, tmp_path, monkeypatch, caplog):
+    monkeypatch.chdir(tmp_path)
+    caplog.set_level(logging.DEBUG)
+    secret = "http://url-secreta-nao-gravar.xyz/abc"
+    classify(secret, bundle)
+    assert list(tmp_path.iterdir()) == []
+    assert all("url-secreta" not in r.getMessage() for r in caplog.records)
+
+
+def test_CT_I15_pipeline_ponta_a_ponta(trained):
+    assert trained["model"].exists() and (trained["reports"] / "metrics.json").exists()
+    assert trained["data_report"]["dominios_em_comum_train_test"] == 0
+
+
+def test_CT_I16_determinismo(bundle):
+    rs = [classify("http://login-verify.a.b.c.xyz/x", bundle) for _ in range(5)]
+    assert all((r.label, r.p_phishing, r.factors) == (rs[0].label, rs[0].p_phishing, rs[0].factors) for r in rs)
+
+
+def test_CT_I18_checklist_do_repositorio():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    for m in ("features.py", "data.py", "train.py", "classify.py", "ui_text.py"):
+        assert (root / "src/phishdet" / m).exists()
+    assert (root / "app.py").exists() and (root / "requirements.txt").exists()
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    for k in ("acesso ao sistema", "reprodução", "limitações"):
+        assert k in readme.lower()

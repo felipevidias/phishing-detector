@@ -1,0 +1,35 @@
+{
+  "seed": 42,
+  "limite_urls_por_dominio": 20,
+  "dominios_phishing": 5164,
+  "limpeza_phishtank": {
+    "bruto": 42166,
+    "apos_remover_vazios": 42166,
+    "apos_duplicatas_exatas": 42164,
+    "apos_remover_malformadas": 42132,
+    "apos_duplicatas_normalizadas": 42050,
+    "apos_limite_por_dominio": 9447
+  },
+  "limpeza_tranco": {
+    "bruto": 9447,
+    "apos_remover_vazios": 9447,
+    "apos_duplicatas_exatas": 9447,
+    "apos_remover_malformadas": 9447,
+    "apos_duplicatas_normalizadas": 9447
+  },
+  "tamanhos": {
+    "train": 11450,
+    "val": 2289,
+    "test": 2291,
+    "temporal_phishing": 944
+  },
+  "proporcao_phishing": {
+    "train": 0.5,
+    "val": 0.5002,
+    "test": 0.4998
+  },
+  "dominios_em_comum_train_test": 0,
+  "dominios_em_comum_train_val": 0,
+  "dominios_em_comum_val_test": 0,
+  "dominios_em_comum_train_temporal": 0
+}
