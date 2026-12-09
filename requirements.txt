@@ -1,7 +1,10 @@
-numpy==2.5.4
-pandas==3.0.6
-scikit-learn==1.9.1
-joblib==1.6.0
+# Versões de numpy, pandas, scikit-learn, scipy e joblib alinhadas ao Pyodide 314.0.3
+# (usado pelo @stlite/browser 1.13.0 no GitHub Pages): o model.joblib só abre com a mesma versão do scikit-learn.
+numpy==2.4.3
+pandas==3.0.2
+scikit-learn==1.8.0
+scipy==1.18.0
+joblib==1.5.3
 matplotlib==3.11.2
 streamlit==1.68.0
 pytest==9.2.0

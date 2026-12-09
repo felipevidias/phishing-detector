@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <title>Detector de Phishing em URLs</title>
+  <meta name="description" content="Estimativa de risco de phishing a partir do texto da URL. Roda inteiramente no seu navegador: o endereço analisado não é enviado a nenhum servidor." />
+  <!-- @stlite/browser 1.13.0 (Pyodide 314.0.3 / Python 3.14). Versão fixada; hashes SRI conferidos. -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.css"
+        integrity="sha384-nMY1QbA8+CIsSUwemJXUxjUlxoaTVytN3oKA4RhBMsdJgRaucGjAuus4FPhQV8Ui"
+        crossorigin="anonymous" />
+  <link rel="modulepreload"
+        href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js"
+        integrity="sha384-vhzjcpLBWiIk+hDtNVLeDFuM8XVYp6Q/jZbBxGtCT8h6rrs685PuJjdM1+epDFb3"
+        crossorigin="anonymous" />
+  <style>
+    #carregando {
+      position: fixed; inset: 0 0 auto 0; z-index: 1000; padding: 14px 16px;
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #fff8e1; color: #3e2f00; border-bottom: 1px solid #f0d58a; text-align: center;
+    }
+    #carregando small { display: block; color: #5c4a12; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div id="carregando" role="status" aria-live="polite">
+    <strong>Carregando o sistema (pode levar até 40 s no 1º acesso)…</strong>
+    <small>O modelo roda no seu navegador: o endereço analisado não é enviado a nenhum servidor.</small>
+  </div>
+  <noscript>Este sistema precisa de JavaScript habilitado para funcionar.</noscript>
+  <div id="root"></div>
+
+  <script type="module">
+    import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js";
+
+    // Os arquivos são os mesmos do repositório (app.py, src/, models/), copiados para o site pelo
+    // workflow .github/workflows/pages.yml e montados com a mesma estrutura de pastas.
+    const arquivos = [
+      "app.py",
+      "src/phishdet/__init__.py",
+      "src/phishdet/features.py",
+      "src/phishdet/classify.py",
+      "src/phishdet/ui_text.py",
+      "src/phishdet/data.py",
+      "src/phishdet/train.py",
+      "models/model.joblib",
+    ];
+    const files = Object.fromEntries(arquivos.map((p) => [p, { url: "./" + p }]));
+
+    mount(
+      {
+        entrypoint: "app.py",
+        // Versões iguais às do requirements.txt e às do Pyodide 314.0.3 (o modelo só abre com o mesmo scikit-learn).
+        requirements: ["scikit-learn==1.8.0", "joblib==1.5.3", "pandas==3.0.2", "numpy==2.4.3"],
+        files,
+        streamlitConfig: { "browser.gatherUsageStats": false, "client.toolbarMode": "viewer" },
+      },
+      document.getElementById("root"),
+    );
+
+    // Remove o aviso de carregamento quando a interface do app (título) aparecer.
+    const aviso = document.getElementById("carregando");
+    const pronto = () => document.querySelector('[data-testid="stApp"] h1');
+    const obs = new MutationObserver(() => { if (pronto()) { aviso.remove(); obs.disconnect(); } });
+    obs.observe(document.body, { childList: true, subtree: true });
+  </script>
+</body>
+</html>

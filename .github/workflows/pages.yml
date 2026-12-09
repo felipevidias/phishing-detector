@@ -1,0 +1,44 @@
+name: pages
+# Publica o app no GitHub Pages. O app roda no navegador (stlite/Pyodide); o site contém só
+# web/index.html e cópias de app.py, src/ e models/ feitas aqui, sem duplicar código no repositório.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar _site
+        run: |
+          mkdir -p _site/src/phishdet _site/models
+          cp web/index.html _site/index.html
+          cp app.py _site/
+          cp src/phishdet/*.py _site/src/phishdet/
+          cp models/model.joblib _site/models/
+          touch _site/.nojekyll
+          find _site -type f | sort
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
