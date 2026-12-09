@@ -1,8 +1,9 @@
 """Gera o PDF de entrega a partir dos relatórios reais do projeto.
 
-Uso: python tools/build_report_pdf.py --url https://SEU-APP.streamlit.app [--out entrega.pdf]
+Uso: python tools/build_report_pdf.py --url https://USUARIO.github.io/phishing-detector/ --repo https://github.com/USUARIO/phishing-detector [--out entrega.pdf]
 Lê (se existirem): reports/metrics.json, reports/data_report.json, reports/junit.xml,
-reports/usability.json, reports/manual_checks.json, reports/avaliacao.png.
+reports/usability.json, reports/manual_checks.json, reports/avaliacao.png, reports/consistencia_web.json,
+reports/tempos_u15.json, reports/u11_*.json e reports/ct_i17.json.
 O que não existir aparece como PENDENTE: nenhum número é inventado.
 """
 import argparse
@@ -17,7 +18,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
-from reportlab.platypus import Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import CondPageBreak, Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 ROOT = Path(__file__).resolve().parents[1]
 REP = ROOT / "reports"
@@ -57,6 +58,10 @@ def table(rows, widths, header=True, zebra=True):
 
 
 def f3(x): return f"{x:.3f}".replace(".", ",")
+def pct1(x): return f"{x*100:.1f}%".replace(".", ",")
+def queda_txt(q):
+    v = f"{abs(q)*100:.1f}".replace(".", ",")
+    return f"queda de {v} p.p." if q > 0 else f"sem queda (recall {v} p.p. maior)"
 
 
 # ----------------------------------------------------------------- requisitos
@@ -84,9 +89,9 @@ RNF = [
     ("RNF01", "Usabilidade: resultado em no máximo 3 ações.", "CT-U01, CT-U12"),
     ("RNF02", "Linguagem compreensível por leigos, sem jargão não explicado.", "CT-U07, CT-U12"),
     ("RNF03", "Resposta em até 3 segundos (modelo carregado uma única vez).", "st.cache_resource; CT-I10, CT-U15"),
-    ("RNF04", "A página de destino nunca é acessada; a classificação usa só a string da URL.", "CT-I11"),
+    ("RNF04", "A página de destino nunca é acessada; a classificação usa só a string da URL.", "CT-I11; versão web: consistencia_web.json (0 requisições durante as análises)"),
     ("RNF05", "Nenhum dado pessoal é solicitado.", "CT-U13"),
-    ("RNF06", "As URLs analisadas não são armazenadas (disco ou log).", "CT-I14"),
+    ("RNF06", "As URLs analisadas não são armazenadas (disco ou log).", "CT-I14; análise no navegador (a URL não sai dele)"),
     ("RNF07", "Transparência: aviso visível de que o modelo pode errar.", "ui_text.ML_WARNING; CT-U09, CT-U17"),
     ("RNF08", "Explicabilidade dos fatores da decisão.", "CT-M15, CT-I08, CT-U07"),
     ("RNF09", "Código modular (dados, características, treino, avaliação, modelo, interface).", "CT-I18"),
@@ -111,7 +116,7 @@ FEATS = [
 ETHICS = [
     ("Transparência", "Aviso permanente de que o modelo é de Aprendizado de Máquina e pode errar; página 'Sobre o projeto' com fontes e limitações.", "RNF07, RF18; CT-U09, CT-U10"),
     ("Não maleficência / linguagem responsável", "Resultados em linguagem probabilística ('potencialmente', 'provavelmente'); nenhuma promessa de segurança; alerta de cautela em vez de acusação de fraude.", "RNF18; CT-U08, CT-U17"),
-    ("Privacidade", "Análise somente da string, sem acessar a página; nenhuma URL gravada; nenhum dado pessoal solicitado; resultados não são colocados em cache.", "RNF04-RNF06; CT-I11, CT-I14, CT-U13"),
+    ("Privacidade", "A análise roda no navegador do usuário (WebAssembly): a URL digitada <b>nunca sai do navegador</b> e não é enviada a nenhum servidor. Só a string é analisada, sem acessar a página; nenhuma URL gravada; nenhum dado pessoal solicitado; resultados não são colocados em cache.", "RNF04-RNF06; CT-I11, CT-I14, CT-U13"),
     ("Explicabilidade", "Cada resultado vem com os fatores que mais pesaram; fatores só são citados se existirem na URL.", "RF08, RNF08; CT-I08, CT-U07"),
     ("Justiça e controle de vieses", "Mitigação dos vieses de origem dos dados (domínios vs. URLs completas); divisão por domínio; relatório de erros em URLs legítimas atípicas (falsos positivos).", "RNF14; CT-M01, CT-M11, CT-M12"),
     ("Supervisão humana", "O sistema é declarado ferramenta de apoio; a decisão final é do usuário.", "RF18; CT-U17"),
@@ -183,15 +188,27 @@ def evidence_data(cid, m, d):
     if cid == "CT-M08": return ok(m["metas"]["cv_f1_std"]), f"desvio padrão do F1 = {f3(m['cv']['f1_macro_desvio'])}"
     if cid == "CT-M10":
         if "temporal" not in m: return "PENDENTE", "conjunto temporal ausente (submission_time)"
-        return ok(m["metas"]["temporal_queda"]), f"queda de recall = {m['temporal']['queda_pp']*100:.1f} p.p."
+        return ok(m["metas"]["temporal_queda"]), "recall temporal: " + queda_txt(m['temporal']['queda_pp'])
     if cid == "CT-M11": return ok(not m["feature_dominante"]), "importância por característica em feature_importance.csv"
     if cid == "CT-M12": return "EXECUTADO", "taxas por grupo registradas como limitação (seção 4.4)"
     return "PENDENTE", ""
 
 
+def manual_evidence(cid):
+    """Texto de evidência dos casos registrados em manual_checks.json, a partir dos arquivos de evidência."""
+    if cid == "CT-U11":
+        navs = [n for n in ("chromium", "firefox", "webkit") if (REP / f"u11_{n}.json").exists()]
+        if navs: return f"{' e '.join(n.capitalize() for n in navs)}, 360/768/1366 px, sem rolagem horizontal (reports/u11_*.json, screenshots)"
+    if cid == "CT-U15" and (REP / "tempos_u15.json").exists():
+        u = load("tempos_u15.json"); return f"máx. {u['max_s']:.2f}".replace(".", ",").replace("máx,", "máx.") + f" s em {len(u['tempos_s'])} análises no site publicado (reports/tempos_u15.json)"
+    if cid == "CT-I17" and (REP / "ct_i17.json").exists():
+        c = load("ct_i17.json"); return f"clone limpo, venv novo, Python {c['python']}: {c['pytest']} (reports/ct_i17.json)"
+    return "registro manual"
+
+
 def status_for(cid, js, m, d, manual, usab):
     kind = CT[cid][1]
-    if cid in manual: return manual[cid], "registro manual"
+    if cid in manual: return manual[cid], manual_evidence(cid)
     if usab and cid in ("CT-U07", "CT-U12", "CT-U17"):
         if cid == "CT-U07": return ("APROVADO" if usab["pct_fator_citado"] >= 80 else "REPROVADO"), f"{usab['pct_fator_citado']}% citaram um fator"
         if cid == "CT-U17": return ("APROVADO" if usab["pct_reconhece_risco"] >= 80 else "REPROVADO"), f"{usab['pct_reconhece_risco']}% reconheceram o risco residual"
@@ -221,25 +238,66 @@ def arch_drawing():
     d.add(String(4, 316, "A) Pipeline offline (executado pelo time)", fontName="Helvetica-Bold", fontSize=8.5, fillColor=NAVY))
     box(4, 262, 92, 44, ["PhishTank", "URLs de phishing", "verificadas (CSV)"], "#fde4e4")
     box(4, 212, 92, 44, ["Tranco List", "domínios legítimos", "(CSV)"], "#e0f3e4")
-    box(130, 232, 110, 60, ["data.py", "limpeza, dedup, balanceamento", "divisão por domínio", "holdout temporal"])
+    box(130, 232, 110, 60, ["data.py", "limpeza, dedup, limite", "por domínio, balanceamento", "divisão por domínio", "holdout temporal"])
     box(270, 232, 100, 60, ["features.py", "normalização e", "extração (HOST_FEATURES)"])
     box(398, 232, 78, 60, ["train.py", "CV 5 folds, LR x RF", "baseline, métricas"])
     box(398, 160, 78, 56, ["model.joblib", "+ reports/", "(metrics, gráficos)"], "#fff3cd")
     arrow(96, 284, 130, 268); arrow(96, 234, 130, 250); arrow(240, 262, 270, 262); arrow(370, 262, 398, 262); arrow(437, 232, 437, 216)
-    d.add(String(4, 142, "B) Aplicação online (Streamlit Community Cloud, publicada a partir do GitHub)", fontName="Helvetica-Bold", fontSize=8.5, fillColor=NAVY))
-    box(4, 76, 78, 52, ["Usuário", "navegador", "(cola a URL)"], "#eeeeee")
+    d.add(String(4, 142, "B) Aplicação no navegador (WebAssembly), hospedada no GitHub Pages", fontName="Helvetica-Bold", fontSize=8.5, fillColor=NAVY))
+    box(4, 76, 78, 52, ["Usuário", "navegador", "(URL não sai dele)"], "#eeeeee")
     box(104, 76, 84, 52, ["app.py", "interface Streamlit", "avisos e resultado"])
     box(210, 76, 88, 52, ["features.py", "validação, normalização", "extração (mesmo código)"])
     box(320, 76, 70, 52, ["classify.py", "probabilidade", "+ explicação"])
     box(402, 76, 74, 52, ["model.joblib", "carregado 1x", "(cache)"], "#fff3cd")
     arrow(82, 102, 104, 102); arrow(188, 102, 210, 102); arrow(298, 102, 320, 102); arrow(390, 102, 402, 102)
     d.add(Line(437, 160, 437, 128, strokeColor=NAVY, strokeWidth=1, strokeDashArray=[3, 2]))
-    d.add(String(442, 140, "commit no repositório", fontName="Helvetica-Oblique", fontSize=6.5))
+    d.add(String(442, 140, "commit -> GitHub Pages", fontName="Helvetica-Oblique", fontSize=6.5))
     d.add(Line(146, 52, 358, 52, strokeColor=NAVY, strokeWidth=0.8))
     d.add(Line(358, 52, 358, 76, strokeColor=NAVY, strokeWidth=0.8)); arrow(146, 52, 146, 76)
     d.add(String(250, 40, "resultado, confiança e fatores voltam à interface", fontName="Helvetica-Oblique", fontSize=7, textAnchor="middle"))
-    d.add(String(4, 14, "Restrições: sem acesso à página analisada (RNF04), sem armazenar URLs (RNF06), sem GPU (RNF13).", fontName="Helvetica", fontSize=7.3))
+    d.add(String(4, 14, "Restrições: sem acesso à página analisada (RNF04), URL não sai do navegador nem é gravada (RNF06), sem GPU (RNF13).", fontName="Helvetica", fontSize=7.3))
     return d
+
+
+def concentracao():
+    """Maior participação de um único domínio no phishing de cada conjunto (se data/processed existir)."""
+    import csv
+    from collections import Counter
+    vals = []
+    for n in ("train", "val", "test"):
+        f = ROOT / "data/processed" / f"{n}.csv"
+        if not f.exists(): return ""
+        g = Counter(r["group"] for r in csv.DictReader(open(f, encoding="utf-8")) if r["label"] == "1")
+        vals.append(max(g.values()) / sum(g.values()))
+    return f" Com ele, o maior domínio responde por no máximo {max(vals)*100:.1f}% do phishing de cada conjunto.".replace(".", ",", 1) if vals else ""
+
+
+def limitacoes_extras(m):
+    out = []
+    if m:
+        falhas = [n for k, n in [("recall_phishing", "recall"), ("precision_phishing", "precisão"), ("f1_macro", "F1 macro"), ("accuracy", "acurácia")] if not m["metas"][k]]
+        if falhas:
+            out.append(f"<b>Metas de desempenho não atingidas</b> no teste ({', '.join(falhas)}; seção 2.7): características só do domínio não bastam para separar bem as classes. {m['teste']['fnr']*100:.0f}% do phishing do teste foi estimado como legítimo (recall {f3(m['teste']['recall_phishing'])}).")
+    out.append("Falsos positivos em domínios legítimos conhecidos também ocorrem (ex.: google.com é estimado como potencialmente phishing).")
+    u = load("tempos_u15.json")
+    out.append("<b>1º carregamento lento na versão web</b>" + (f" (medido: {u['primeiro_carregamento_s']:.1f} s sem cache; {u['carregamento_com_cache_s']:.1f} s com cache)".replace(".", ",") if u else "") + ": o navegador baixa o Pyodide e os pacotes antes da 1ª análise. Requer navegador com WebAssembly e module workers (ex.: Firefox 114 ou superior).")
+    return out
+
+
+def versao_web():
+    S = [CondPageBreak(6 * cm), P("4.5 Versão web publicada (GitHub Pages)", H2)]
+    c, u = load("consistencia_web.json"), load("tempos_u15.json")
+    if c:
+        S.append(P(f"<b>Consistência navegador x Python local (evidência extra de CT-I05/CT-I16).</b> {c['n']} URLs analisadas na interface web (Playwright) e com phishdet.classify no Python local: rótulo, confiança exibida e lista de fatores {'idênticos em todas' if c['todos_iguais'] else 'DIFERENTES em ao menos uma'}. Durante as análises, a página fez {c['requisicoes_durante_analises']} requisições de rede, ou seja, a URL analisada não saiu do navegador (reports/consistencia_web.json)."))
+    if u:
+        S.append(table([["Medida (site publicado, Chromium)", "Valor"],
+                        ["Clique em 'Analisar' até o resultado (5 repetições, app já carregado)", ", ".join(f"{t:.2f}".replace(".", ",") for t in u["tempos_s"]) + " s"],
+                        ["Máximo / média", f"{u['max_s']:.2f} s / {u['media_s']:.2f} s (limite: 3 s)".replace(".", ",")],
+                        ["1º carregamento (sem cache; registrado como limitação)", f"{u['primeiro_carregamento_s']:.1f} s".replace(".", ",")],
+                        ["Carregamento com cache do navegador", f"{u['carregamento_com_cache_s']:.1f} s".replace(".", ",")]], [10, 6.5]))
+    if not (c or u):
+        S.append(pend("executar tools/web_checks.py no site publicado."))
+    return S
 
 
 # ----------------------------------------------------------------- documento
@@ -249,7 +307,7 @@ def footer(c, doc):
     c.drawRightString(A4[0] - 2 * cm, 1.1 * cm, f"Página {doc.page}"); c.restoreState()
 
 
-def build(url, out):
+def build(url, out, repo=""):
     m, d, usab = load("metrics.json"), load("data_report.json"), load("usability.json")
     manual = load("manual_checks.json") or {}
     js = junit_status()
@@ -259,9 +317,11 @@ def build(url, out):
           P("Entrega do Sistema Baseado em IA", CENTER), Spacer(1, 1 * cm),
           P("Time de Engenharia de IA<br/>Arthur Clemente Machado<br/>Felipe Vilhena Dias<br/>Iago Fereguetti Ribeiro", CENTER),
           Spacer(1, 1.2 * cm), P(f"Documento gerado em {date.today().strftime('%d/%m/%Y')}", CENTER), Spacer(1, 1.5 * cm)]
-    S.append(table([["Acesso ao sistema", url or "PENDENTE: informar a URL publicada (--url)"],
-                    ["Como usar", "Abra a URL; na aba 'Analisar', digite ou cole um endereço (ex.: exemplo.com/pagina), clique em 'Analisar' e leia o resultado, o nível de confiança e os fatores. A aba 'Sobre o projeto' traz objetivo, fontes e limitações."],
-                    ["Código-fonte", "Repositório GitHub do time (README com instruções de instalação e reprodução)."]], [3.5, 13], header=False, zebra=False))
+    link = lambda u: f'<link href="{u}" color="blue"><u>{u}</u></link>'
+    S.append(table([["Acesso ao sistema", link(url) if url else "PENDENTE: informar a URL publicada (--url)"],
+                    ["Código-fonte", (link(repo) + " (README com instruções de instalação e reprodução)") if repo else "PENDENTE: informar o repositório (--repo)"],
+                    ["Como usar", "Abra a URL e <b>aguarde o carregamento inicial</b> (no 1º acesso, de 20 a 40 s: o sistema baixa o Python e o modelo para rodar no navegador). Na aba 'Analisar', digite ou cole um endereço (ex.: exemplo.com/pagina), clique em 'Analisar' e leia o resultado, o nível de confiança e os fatores. A aba 'Sobre o projeto' traz objetivo, fontes e limitações."],
+                    ["Privacidade", "A análise roda inteiramente no navegador (WebAssembly): o endereço analisado nunca sai do navegador, não é gravado e a página não é acessada."]], [3.5, 13], header=False, zebra=False))
     S.append(PageBreak())
 
     # ---- 1
@@ -277,18 +337,23 @@ def build(url, out):
     S += [P("2. Construção, treinamento, teste e validação do modelo", H1), P("2.1 Coleta dos dados", H2),
           P("Classe positiva (phishing): URLs verificadas (<i>verified = yes</i>) do <b>PhishTank</b> (RF11). Classe negativa (legítimas): domínios da <b>Tranco List</b> (RF12), uma lista de popularidade que combina várias fontes e é mais resistente a manipulação. As datas de download e as versões dos arquivos são registradas no repositório para permitir reprodução."),
           P("2.2 Limpeza e tratamento", H2),
-          P("O pipeline (<font face='Courier'>data.py</font>) executa, nesta ordem: (1) descarte de registros vazios; (2) normalização das URLs e descarte das malformadas; (3) remoção de duplicidades exatas e pós-normalização; (4) balanceamento por subamostragem da classe majoritária (RF13); (5) divisão estratificada em treino, validação e teste, agrupada por domínio registrável (RF14).")]
+          P("O pipeline (<font face='Courier'>data.py</font>) executa, nesta ordem: (1) descarte de registros vazios; (2) normalização das URLs e descarte das malformadas; (3) remoção de duplicidades exatas e pós-normalização; (4) <b>limite de URLs de phishing por domínio registrável</b> (amostra com semente); (5) balanceamento por subamostragem da classe majoritária (RF13); (6) divisão estratificada em treino, validação e teste, agrupada por domínio registrável (RF14).")]
     if d:
         rows = [["Etapa", "PhishTank", "Tranco (amostra)"]]
         for k, lab in [("bruto", "Registros brutos"), ("apos_remover_vazios", "Após remover vazios"), ("apos_duplicatas_exatas", "Após duplicatas exatas"),
-                       ("apos_remover_malformadas", "Após remover malformadas"), ("apos_duplicatas_normalizadas", "Após duplicatas pós-normalização")]:
-            rows.append([lab, d["limpeza_phishtank"][k], d["limpeza_tranco"][k]])
+                       ("apos_remover_malformadas", "Após remover malformadas"), ("apos_duplicatas_normalizadas", "Após duplicatas pós-normalização"),
+                       ("apos_limite_por_dominio", f"Após limite de {d.get('limite_urls_por_dominio', '-')} URLs por domínio")]:
+            if k in d["limpeza_phishtank"] or k in d["limpeza_tranco"]:
+                rows.append([lab, d["limpeza_phishtank"].get(k, "-"), d["limpeza_tranco"].get(k, "-")])
         S += [table(rows, [7, 4, 4]), Spacer(1, 4),
-              P(f"Tamanhos finais: treino {d['tamanhos']['train']}, validação {d['tamanhos']['val']}, teste {d['tamanhos']['test']}, phishing temporal {d['tamanhos']['temporal_phishing']}. Proporção de phishing: treino {d['proporcao_phishing']['train']*100:.1f}%, validação {d['proporcao_phishing']['val']*100:.1f}%, teste {d['proporcao_phishing']['test']*100:.1f}%. Domínios em comum entre treino e teste: {d['dominios_em_comum_train_test']}.")]
+              P(f"Tamanhos finais: treino {d['tamanhos']['train']}, validação {d['tamanhos']['val']}, teste {d['tamanhos']['test']}, phishing temporal {d['tamanhos']['temporal_phishing']}. Proporção de phishing: treino {pct1(d['proporcao_phishing']['train'])}, validação {pct1(d['proporcao_phishing']['val'])}, teste {pct1(d['proporcao_phishing']['test'])}. Domínios em comum entre treino e teste: {d['dominios_em_comum_train_test']}.")]
+        if d.get("limite_urls_por_dominio"):
+            S.append(P(f"<b>Por que o limite por domínio.</b> As {d['limpeza_phishtank']['apos_duplicatas_normalizadas']} URLs de phishing limpas vêm de {d['dominios_phishing']} domínios registráveis, e alguns concentram milhares de URLs (encurtadores de QR code como l.ead.me e q-r.to, plataformas como adobe.com). Como a divisão agrupa por domínio, cada grupo gigante cai inteiro em um conjunto. Na 1ª execução, sem limite, 99,9% do phishing do teste era de um único domínio (l.ead.me) e o da validação de outro (q-r.to): o recall de 0,999 no teste não era representativo (recall de 0,53 na validação cruzada). Essa execução foi <b>descartada</b>; o limite de {d['limite_urls_por_dominio']} URLs foi definido pela inspeção da concentração de domínios, não pelas métricas, e o pipeline foi refeito." + concentracao()))
     else:
         S.append(pend("contagens de limpeza e tamanhos dos conjuntos serão preenchidos após executar <font face='Courier'>python -m phishdet.data</font> com os dados reais."))
     S += [P("2.3 Riscos específicos dos dados e mitigações", H2)] + bullets([
         "<b>Viés de origem:</b> a Tranco contém só domínios e o PhishTank contém URLs completas. Para impedir o atalho 'tem caminho = phishing', o modelo usa características de <b>domínio</b>; as de caminho e o esquema (https) são calculadas e testadas, mas ficam fora do treino. Domínios da Tranco recebem 'www.' em 50% dos casos (semente fixa) para que 'ter subdomínio' não seja atalho. A importância das características é inspecionada (CT-M11).",
+        "<b>Concentração por domínio:</b> poucos domínios com milhares de URLs dominariam um conjunto inteiro; cada domínio registrável contribui com no máximo 20 URLs de phishing (seção 2.2).",
         "<b>Vazamento:</b> a divisão agrupa por domínio registrável (heurística própria, inclui sufixos como com.br e co.uk); nenhum domínio aparece em dois conjuntos (CT-M01).",
         "<b>Desatualização:</b> os 10% de phishing mais recentes (por data de submissão) formam um conjunto temporal, retirado do treino, para medir generalização (CT-M10).",
         "<b>Proporção de classes:</b> o treino é 50/50, mas na realidade links legítimos são a imensa maioria; as taxas de falso positivo são reportadas separadamente e as métricas devem ser lidas com essa ressalva."])
@@ -317,7 +382,7 @@ def build(url, out):
             ["F1 macro do baseline", "modelo > baseline", f3(m["baseline_dummy_teste"]["f1_macro"]), "superado" if tg["supera_baseline"] else "NÃO superado"],
             ["Taxa de falsos positivos / negativos", "-", f"{f3(t['fpr'])} / {f3(t['fnr'])}", "reportada"],
             ["Brier score", "-", f3(t["brier"]), "reportado"]] +
-            ([["Recall no conjunto temporal", "queda <= 10 p.p.", f3(m["temporal"]["recall"]), f"queda de {m['temporal']['queda_pp']*100:.1f} p.p."]] if "temporal" in m else []),
+            ([["Recall no conjunto temporal", "queda <= 10 p.p.", f3(m["temporal"]["recall"]), queda_txt(m['temporal']['queda_pp'])]] if "temporal" in m else []),
             [5.6, 3.2, 3.2, 4.5]))
         cmx = t["confusion_matrix"]
         S.append(P(f"Matriz de confusão (teste): VN={cmx['tn']}, FP={cmx['fp']}, FN={cmx['fn']}, VP={cmx['tp']}. Como as metas são valores iniciais, desvios são registrados como limitações (seção 2.9), não ocultados."))
@@ -335,38 +400,48 @@ def build(url, out):
         "Domínios legítimos de aparência atípica (muitos hífens, subdomínios ou palavras como 'bank') podem ser sinalizados por engano.",
         "A proporção 50/50 do treino difere da realidade; golpes mudam rápido e o modelo envelhece, exigindo retreino periódico.",
         "Sem características de caminho no treino, sinais presentes apenas no caminho da URL não são aproveitados.",
-        "Os resultados deste documento valem para as versões de dados registradas; metas não atingidas estão sinalizadas na seção 2.7."]) + [PageBreak()]
+        "Os resultados deste documento valem para as versões de dados registradas; metas não atingidas estão sinalizadas na seção 2.7."] + limitacoes_extras(m)) + [PageBreak()]
 
     # ---- 3
     S += [P("3. Visão geral da arquitetura", H1),
-          P("O sistema tem dois fluxos independentes: um <b>pipeline offline</b>, que produz o modelo persistido e os relatórios, e uma <b>aplicação online</b>, que carrega o modelo uma única vez e classifica cada URL em milissegundos, sem rede e sem gravar dados."),
+          P("O sistema tem dois fluxos independentes: um <b>pipeline offline</b>, que produz o modelo persistido e os relatórios, e uma <b>aplicação executada no navegador via WebAssembly, hospedada no GitHub Pages</b>. O stlite (Streamlit sobre Pyodide) roda o mesmo <font face='Courier'>app.py</font> dentro do navegador do usuário, carrega o modelo uma única vez e classifica cada URL localmente: a URL nunca sai do navegador, nada é gravado e a página analisada não é acessada."),
           arch_drawing(), Spacer(1, 6),
           table([["Módulo", "Responsabilidade"],
-                 ["app.py", "Interface Streamlit: entrada, botão, resultado visual, avisos, aba 'Sobre o projeto'; cache do modelo; tratamento de erros sem rastreamento técnico."],
+                 ["web/index.html", "Página do GitHub Pages: carrega @stlite/browser 1.13.0 (Pyodide 314.0.3, versão fixada, com SRI) e monta app.py, src/phishdet e o modelo com a mesma estrutura de pastas."],
+                 ["app.py", "Interface Streamlit (a mesma no navegador e em streamlit run): entrada, botão, resultado visual, avisos, aba 'Sobre o projeto'; cache do modelo; tratamento de erros sem rastreamento técnico."],
                  ["phishdet/features.py", "Validação e normalização da URL; extração das características (HOST_FEATURES e PATH_FEATURES)."],
                  ["phishdet/data.py", "Leitura PhishTank/Tranco, limpeza, deduplicação, balanceamento, divisão por domínio e holdout temporal."],
                  ["phishdet/train.py", "Validação cruzada, comparação de modelos, baseline, avaliação, calibração, relatórios e persistência (Joblib)."],
                  ["phishdet/classify.py", "Carregamento do modelo, probabilidade, rótulo e explicação por oclusão (independente do algoritmo)."],
                  ["phishdet/ui_text.py", "Todos os textos exibidos, centralizados para revisão de linguagem (RNF18)."],
-                 ["tests/", "Testes de unidade, integração e interface (pytest e Streamlit AppTest)."]], [4, 12.5]), Spacer(1, 6),
+                 ["tests/", "Testes de unidade, integração e interface (pytest e Streamlit AppTest)."],
+                 [".github/workflows/", "ci.yml roda o pytest a cada push; pages.yml copia web/index.html, app.py, src/ e models/ para _site/ e publica no GitHub Pages."]], [4, 12.5]), Spacer(1, 6),
           P("<b>Explicação por oclusão:</b> para cada característica, calcula-se quanto a probabilidade de phishing cai ao substituí-la pelo valor típico de URLs legítimas. Apenas fatores presentes na URL, com valor que justifique o texto e que aumentem a probabilidade são citados, de modo que a explicação nunca menciona algo inexistente (CT-I08)."),
-          P("<b>Implantação:</b> repositório no GitHub (com o modelo treinado versionado) e publicação no Streamlit Community Cloud, que gera a URL pública. GitHub Pages não é usado por servir apenas conteúdo estático."), PageBreak()]
+          P("<b>Implantação:</b> repositório no GitHub (com o modelo treinado versionado) e publicação no <b>GitHub Pages</b> pelo GitHub Actions. Não há servidor de aplicação: o Pages serve arquivos estáticos e todo o processamento acontece no navegador. Como o modelo Joblib só abre com a mesma versão do scikit-learn, numpy, pandas, scikit-learn, scipy e joblib de requirements.txt foram alinhados às versões do Pyodide 314.0.3 (scikit-learn 1.8.0); o retreino com essas versões reproduziu métricas idênticas."), PageBreak()]
 
     # ---- 4
     S += [P("4. Testes realizados", H1), P("4.1 Estratégia", H2),
           P("A verificação segue o Plano de Execução dos Testes, com 15 casos do modelo (CT-M), 18 de integração (CT-I) e 17 de interface e usabilidade (CT-U), rastreados aos requisitos RF01-RF18 e RNF01-RNF18. Quatro níveis: (1) <b>dados e modelo</b> (holdout, validação cruzada, análise de erros, robustez, reprodutibilidade); (2) <b>unidade</b> (pytest, com valores esperados calculados à mão); (3) <b>integração</b> (pipeline ponta a ponta, consistência treino vs. inferência, bloqueio de rede, não persistência, tempo de resposta, falhas); (4) <b>interface</b> (Streamlit AppTest, varredura de textos, roteiro manual, responsividade, usabilidade com leigos)."),
           P("A suíte automatizada roda a cada alteração por GitHub Actions. <b>Importante:</b> os testes automatizados usam dados <b>sintéticos</b> apenas para validar o comportamento do software; o desempenho do modelo é aferido exclusivamente nos relatórios gerados com PhishTank e Tranco (seção 2.7). Critério de aprovação: todos os casos Essenciais devem passar; falhas em casos Desejáveis são registradas como limitação.")]
     rows, counts = [["Caso", "Descrição", "Status", "Evidência"]], {"APROVADO": 0, "REPROVADO": 0, "PENDENTE": 0, "OUTROS": 0}
+    pendentes = []
     for cid in CT:
         st, ev = status_for(cid, js, m, d, manual, usab)
-        k = "APROVADO" if st.startswith("APROVADO") else st if st in counts else "OUTROS"
+        k = next((c for c in ("APROVADO", "REPROVADO", "PENDENTE") if st.startswith(c)), "OUTROS")
         counts[k] += 1
+        if k == "PENDENTE": pendentes.append(cid)
         rows.append([cid, CT[cid][0], f"<b>{st}</b>", ev])
     S += [P("4.2 Resultado por caso de teste", H2),
           P(f"Resumo: {counts['APROVADO']} aprovados, {counts['REPROVADO']} reprovados, {counts['PENDENTE']} pendentes, {counts['OUTROS']} executados com registro de limitação, de {len(CT)} casos."),
           table(rows, [1.7, 7.3, 3.0, 4.5])]
     if counts["PENDENTE"]:
-        S.append(pend("os casos pendentes dependem dos dados reais (CT-M), do ambiente limpo/publicado (CT-I17, CT-U15, CT-U11) ou de participantes (CT-U07, CT-U12, CT-U17). Preencha reports/usability.json e reports/manual_checks.json e regenere o PDF."))
+        usab_ids = {"CT-U07", "CT-U12", "CT-U17"}
+        txt = f"casos pendentes: {', '.join(pendentes)}."
+        if set(pendentes) <= usab_ids:
+            txt += " Dependem do teste de usabilidade com participantes (roteiro em docs/roteiro_usabilidade.md). Preencha docs/coleta_usabilidade.csv, gere reports/usability.json com tools/usabilidade_para_json.py e regenere o PDF."
+        else:
+            txt += " Preencha reports/usability.json e reports/manual_checks.json (ou execute os relatórios faltantes) e regenere o PDF."
+        S.append(pend(txt))
     S.append(P("4.3 Teste de usabilidade", H2))
     if usab:
         S.append(table([["Tarefa", "Taxa de sucesso"]] + [[k, f"{v}%"] for k, v in usab["taxa_sucesso"].items()] +
@@ -382,7 +457,8 @@ def build(url, out):
         S += [table(rows, [6, 2, 4, 4]), P("Grupos pequenos ou sem exemplos não permitem conclusões; os valores são registrados como limitação.")]
     else:
         S.append(pend("tabela será gerada após o treinamento com dados reais."))
-    S += [P("4.5 Defeitos e regressão", H2),
+    S += versao_web()
+    S += [P("4.6 Defeitos e regressão", H2),
           P("Falhas são registradas como issues no GitHub (caso de origem, passos, resultado obtido e esperado) e classificadas como crítica, maior ou menor. Cada correção é seguida de reteste do caso e reexecução completa da suíte automatizada.")]
     SimpleDocTemplate(str(out), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm, bottomMargin=1.8 * cm,
                       title="Detector de Phishing em URLs - Entrega", author="Time de Engenharia de IA").build(S, onFirstPage=footer, onLaterPages=footer)
@@ -391,7 +467,8 @@ def build(url, out):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="")
+    ap.add_argument("--url", default="", help="URL pública do sistema")
+    ap.add_argument("--repo", default="", help="URL do repositório GitHub")
     ap.add_argument("--out", default=str(ROOT / "Entrega_Detector_de_Phishing.pdf"))
     a = ap.parse_args()
-    print(build(a.url, a.out))
+    print(build(a.url, a.out, a.repo))

@@ -7,7 +7,8 @@ Uso (com PYTHONPATH=src e `pip install playwright && playwright install chromium
 
 consistencia: analisa 10 URLs no navegador e compara rótulo, confiança exibida e fatores com
               phishdet.classify rodando no Python local (CT-I05/CT-I16) -> reports/consistencia_web.json
-u11:          360/768/1366 px, sem rolagem horizontal, screenshots -> reports/screenshots/, reports/u11.json
+u11:          360/768/1366 px, sem rolagem horizontal, screenshots -> reports/screenshots/, reports/u11_<navegador>.json
+              (--browser chromium|firefox|webkit)
 u15:          tempo clique->resultado (5 repetições, app já carregado) e tempo do 1º carregamento
               -> reports/tempos_u15.json
 """
@@ -108,11 +109,11 @@ def cmd_consistencia(site):
     print(json.dumps({k: v for k, v in out.items() if k != "casos"}, indent=2, ensure_ascii=False))
 
 
-def cmd_u11(site):
+def cmd_u11(site, browser="chromium"):
     shots = REP / "screenshots"; shots.mkdir(parents=True, exist_ok=True)
     res = {}
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = getattr(p, browser).launch()
         for w in (360, 768, 1366):
             page = b.new_page(viewport={"width": w, "height": 800})
             open_app(page, site)
@@ -125,17 +126,21 @@ def cmd_u11(site):
                 return {scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, botao_dentro: r.left >= 0 && r.right <= window.innerWidth,
                         elementos_alem_da_largura: wide, menor_fonte_px: Math.min(...[...document.querySelectorAll('p, li, label, button')].map(e => parseFloat(getComputedStyle(e).fontSize)))};
             }""")
-            page.screenshot(path=str(shots / f"u11_{w}px.png"), full_page=True)
+            page.screenshot(path=str(shots / f"u11_{browser}_{w}px.png"), full_page=True)
+            # O app rola dentro de um contêiner interno: 2º screenshot rolado até os fatores.
+            page.locator('[role="tabpanel"]').first.locator("li").last.scroll_into_view_if_needed()
+            page.wait_for_timeout(300)
+            page.screenshot(path=str(shots / f"u11_{browser}_{w}px_resultado.png"))
             ok = (m["scrollWidth"] <= m["clientWidth"] and m["botao_dentro"] and m["elementos_alem_da_largura"] == 0
                   and m["menor_fonte_px"] >= 12 and web["rotulo"] in ("potencialmente phishing", "provavelmente legítima"))
-            res[f"{w}px"] = {**m, "resultado_exibido": web["rotulo"], "screenshot": f"reports/screenshots/u11_{w}px.png", "aprovado": ok}
+            res[f"{w}px"] = {**m, "resultado_exibido": web["rotulo"], "screenshot": f"reports/screenshots/u11_{browser}_{w}px.png", "aprovado": ok}
             print(w, res[f"{w}px"])
             page.close()
         b.close()
-    out = {"data": now(), "site": site, "navegador": "Chromium (Playwright)",
+    out = {"data": now(), "site": site, "navegador": f"{browser} (Playwright)",
            "criterio": "sem rolagem horizontal, botão Analisar visível na largura, nenhum elemento além da largura, fonte >= 12 px, resultado exibido",
            "larguras": res, "aprovado": all(v["aprovado"] for v in res.values())}
-    (REP / "u11.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    (REP / f"u11_{browser}.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
     return out["aprovado"]
 
 
@@ -167,5 +172,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("acao", choices=["consistencia", "u11", "u15"])
     ap.add_argument("--site", required=True)
+    ap.add_argument("--browser", default="chromium", choices=["chromium", "firefox", "webkit"], help="só para u11")
     a = ap.parse_args()
-    {"consistencia": cmd_consistencia, "u11": cmd_u11, "u15": cmd_u15}[a.acao](a.site)
+    if a.acao == "u11":
+        cmd_u11(a.site, a.browser)
+    else:
+        {"consistencia": cmd_consistencia, "u15": cmd_u15}[a.acao](a.site)

@@ -1,0 +1,20 @@
+{
+  "data": "2026-12-09T00:12:12+00:00",
+  "site": "https://felipevidias.github.io/phishing-detector/",
+  "navegador": "Chromium (Playwright), viewport 1366x900",
+  "medicao": "clique em 'Analisar' até o nível de confiança aparecer; app já carregado e aquecido",
+  "tempos_s": [
+    0.193,
+    0.304,
+    0.306,
+    0.307,
+    0.806
+  ],
+  "max_s": 0.806,
+  "media_s": 0.383,
+  "limite_s": 3.0,
+  "aprovado": true,
+  "primeiro_carregamento_s": 21.1,
+  "carregamento_com_cache_s": 16.5,
+  "obs_carregamento": "1º carregamento = abrir a página sem cache até o botão Analisar ficar visível (baixa Pyodide e pacotes). Registrado como limitação, fora do critério do CT-U15."
+}

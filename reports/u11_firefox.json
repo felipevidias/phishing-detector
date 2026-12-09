@@ -1,0 +1,39 @@
+{
+  "data": "2026-12-09T00:17:21+00:00",
+  "site": "https://felipevidias.github.io/phishing-detector/",
+  "navegador": "firefox (Playwright)",
+  "criterio": "sem rolagem horizontal, botão Analisar visível na largura, nenhum elemento além da largura, fonte >= 12 px, resultado exibido",
+  "larguras": {
+    "360px": {
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "botao_dentro": true,
+      "elementos_alem_da_largura": 0,
+      "menor_fonte_px": 14,
+      "resultado_exibido": "potencialmente phishing",
+      "screenshot": "reports/screenshots/u11_firefox_360px.png",
+      "aprovado": true
+    },
+    "768px": {
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "botao_dentro": true,
+      "elementos_alem_da_largura": 0,
+      "menor_fonte_px": 14,
+      "resultado_exibido": "potencialmente phishing",
+      "screenshot": "reports/screenshots/u11_firefox_768px.png",
+      "aprovado": true
+    },
+    "1366px": {
+      "scrollWidth": 1366,
+      "clientWidth": 1366,
+      "botao_dentro": true,
+      "elementos_alem_da_largura": 0,
+      "menor_fonte_px": 14,
+      "resultado_exibido": "potencialmente phishing",
+      "screenshot": "reports/screenshots/u11_firefox_1366px.png",
+      "aprovado": true
+    }
+  },
+  "aprovado": true
+}
