@@ -8,7 +8,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
-from .features import InvalidURL, extract_features, normalize_url
+from .features import InvalidURL, extract_features, host_text, normalize_url
 
 LABEL_PHISHING = "potencialmente phishing"
 LABEL_LEGIT = "provavelmente legítima"
@@ -63,11 +63,38 @@ def _p_phish(model, X) -> "pd.Series":
     return model.predict_proba(X)[:, idx]
 
 
+def _ngram_trechos(model, text: str, k=3) -> list:
+    """Trechos (n-gramas) do próprio domínio que mais aumentam a probabilidade de phishing, se o modelo for
+    Pipeline(ColumnTransformer com TF-IDF 'txt', LogisticRegression). Só cita trechos presentes no texto."""
+    try:
+        ct, lr = model[0], model[-1]
+        vec = ct.named_transformers_["txt"]
+        sl = ct.output_indices_["txt"]
+    except (AttributeError, KeyError, TypeError, IndexError):
+        return []
+    v = vec.transform([text]).tocoo()
+    coef = lr.coef_[0][sl]
+    vocab = vec.get_feature_names_out()
+    contrib = sorted(((float(coef[j] * val), vocab[j]) for j, val in zip(v.col, v.data)), reverse=True)
+    out = []
+    for c, g in contrib:
+        g = g.strip()
+        if c <= 0 or len(g) < 3 or "." in g or any(g in o or o in g for o in out):
+            continue
+        out.append(g)
+        if len(out) == k:
+            break
+    return [g for g in out if g in text]
+
+
 def classify(raw_url: str, bundle: dict) -> Result:
     url = normalize_url(raw_url)          # levanta InvalidURL antes de tocar no modelo (RF02)
     names, model = bundle["feature_names"], bundle["model"]
+    text_col = bundle.get("text_feature")
     feats = extract_features(url)
     x = pd.DataFrame([[feats[n] for n in names]], columns=names)
+    if text_col:
+        x[text_col] = host_text(url)
     p = float(_p_phish(model, x)[0])
 
     # Explicação por oclusão: quanto a probabilidade cai ao trocar cada característica
@@ -82,6 +109,16 @@ def classify(raw_url: str, bundle: dict) -> Result:
         text = _DESCRIBE.get(n, lambda v: None)(feats[n])
         if text and d > 0 and len(factors) < 4:
             factors.append(text)
+    if text_col:
+        # Oclusão do texto do domínio inteiro: quanto a probabilidade cai sem os n-gramas.
+        sem_texto = x.copy(); sem_texto[text_col] = ""
+        d_txt = p - float(_p_phish(model, sem_texto)[0])
+        trechos = _ngram_trechos(model, x[text_col].iloc[0]) if d_txt > 0.05 else []
+        if trechos:
+            factors.insert(0 if d_txt >= max([d for _, d in ranked] + [0]) else len(factors),
+                           "O nome do domínio contém sequências de letras comuns em endereços de golpes conhecidos: "
+                           + ", ".join(f"“{t}”" for t in trechos) + ".")
+            factors = factors[:4]
     phishing = p >= 0.5
     if not factors:
         factors = (["O conjunto de características se assemelha ao de golpes conhecidos, sem um fator isolado dominante."]

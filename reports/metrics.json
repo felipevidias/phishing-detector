@@ -2,7 +2,8 @@
   "seed": 42,
   "modelo_escolhido": "RandomForest",
   "parametros": "{'max_depth': None}",
-  "criterio_escolha": "RF somente se recall CV superar a Regressão Logística em >= 0,01",
+  "referencia_lr_x_rf": "RandomForest",
+  "criterio_escolha": "Referência: RF só prevalece sobre a LR com recall CV >= +0,01. Outra família substitui a referência só com recall CV >= ref + 0,01 e precisão CV >= ref - 0,01; vence o maior recall.",
   "cv": {
     "algoritmo": "RandomForest",
     "parametros": "{'max_depth': None}",
@@ -57,6 +58,69 @@
       "f1_macro_media": 0.7296663489144798,
       "accuracy_media": 0.7326637554585153,
       "f1_macro_desvio": 0.010246406258027372
+    },
+    {
+      "algoritmo": "TfidfLR",
+      "parametros": "{'C': 1.0}",
+      "recall_media": 0.5247161572052401,
+      "precision_media": 0.7909038206105314,
+      "f1_macro_media": 0.684019680004762,
+      "accuracy_media": 0.6931877729257643,
+      "f1_macro_desvio": 0.019022767593025937
+    },
+    {
+      "algoritmo": "TfidfLR",
+      "parametros": "{'C': 10.0}",
+      "recall_media": 0.5280349344978166,
+      "precision_media": 0.7669118727456766,
+      "f1_macro_media": 0.6756718419425678,
+      "accuracy_media": 0.6837554585152839,
+      "f1_macro_desvio": 0.01549905495493566
+    },
+    {
+      "algoritmo": "HistGradientBoosting",
+      "parametros": "{'learning_rate': 0.05}",
+      "recall_media": 0.605414847161572,
+      "precision_media": 0.8187534715775666,
+      "f1_macro_media": 0.7308594883822334,
+      "accuracy_media": 0.7356331877729259,
+      "f1_macro_desvio": 0.014533661411646945
+    },
+    {
+      "algoritmo": "HistGradientBoosting",
+      "parametros": "{'learning_rate': 0.1}",
+      "recall_media": 0.6232314410480349,
+      "precision_media": 0.7998046204121033,
+      "f1_macro_media": 0.7302015194623865,
+      "accuracy_media": 0.7336244541484718,
+      "f1_macro_desvio": 0.014912352807748873
+    },
+    {
+      "algoritmo": "TfidfHostLR",
+      "parametros": "{'C': 1.0}",
+      "recall_media": 0.6034934497816594,
+      "precision_media": 0.8610031170294175,
+      "f1_macro_media": 0.7474228402830613,
+      "accuracy_media": 0.7533624454148471,
+      "f1_macro_desvio": 0.02602834174320275
+    },
+    {
+      "algoritmo": "TfidfHostLR",
+      "parametros": "{'C': 10.0}",
+      "recall_media": 0.6251528384279477,
+      "precision_media": 0.8439675268162068,
+      "f1_macro_media": 0.7506654243996402,
+      "accuracy_media": 0.7551091703056768,
+      "f1_macro_desvio": 0.025769895891576498
+    },
+    {
+      "algoritmo": "VotacaoTfidfHGB",
+      "parametros": "{}",
+      "recall_media": 0.6183406113537118,
+      "precision_media": 0.8593339431719687,
+      "f1_macro_media": 0.7535431641355606,
+      "accuracy_media": 0.7586026200873361,
+      "f1_macro_desvio": 0.02083432143411161
     }
   ],
   "validacao": {

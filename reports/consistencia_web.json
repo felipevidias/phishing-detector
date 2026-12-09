@@ -1,10 +1,10 @@
 {
-  "data": "2026-12-09T00:09:41+00:00",
+  "data": "2026-12-09T00:47:12+00:00",
   "site": "http://127.0.0.1:8765/",
   "stlite": "1.13.0",
   "pyodide": "314.0.3",
   "comparacao": "rótulo, confiança exibida (%, sem casas decimais, como na interface) e lista de fatores",
-  "tempo_carregamento_s": 22.9,
+  "tempo_carregamento_s": 20.5,
   "n": 10,
   "todos_iguais": true,
   "requisicoes_durante_analises": 0,

@@ -90,6 +90,20 @@ def _entropy(s: str) -> float:
     return -sum((s.count(c) / n) * math.log2(s.count(c) / n) for c in set(s))
 
 
+TEXT_FEATURE = "host_text"
+
+
+def host_text(url: str) -> str:
+    """Domínio registrável da URL (já normalizada), usado pelos n-gramas de caracteres.
+
+    Usa só o domínio registrável (ex.: 'google.com', 'caixa.gov.br'), nunca o host completo: a Tranco
+    só tem domínios registráveis, então no treino um legítimo nunca tem subdomínio (além do 'www.'
+    acrescentado pelo pipeline). Com o host completo, os n-gramas em torno dos pontos aprendiam a
+    contar subdomínios e marcavam mail.google.com ou docs.python.org como phishing (CT-M11).
+    A informação de subdomínios fica só em n_subdomains, que tem a mitigação do 'www.'."""
+    return registrable_domain((urlsplit(url).hostname or "").lower())
+
+
 def extract_features(url: str) -> dict:
     """Recebe URL já normalizada; devolve dicionário com ALL_FEATURES, nessa ordem."""
     p = urlsplit(url)

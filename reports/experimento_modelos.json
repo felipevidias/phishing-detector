@@ -1,0 +1,239 @@
+{
+  "data": "2026-12-08",
+  "objetivo": "Tentar melhorar o modelo decidindo só pela validação cruzada agrupada (mesmos folds e semente do train.py).",
+  "criterio_declarado_antes": "Troca só se recall CV >= RF + 0,01 e precisão CV >= RF - 0,01; vence o maior recall.",
+  "diagnostico_dominios_curtos": [
+    "Hosts curtos são majoritariamente phishing no treino (< 8 caracteres: 74,7%), por encurtadores e serviços 'link na bio' (t.co, onx.la, linkin.bio) rotulados como phishing no PhishTank.",
+    "google.com tem entropia no percentil 4 dos legítimos; gov.br (6 caracteres) é mais curto que qualquer legítimo do treino.",
+    "Artefato do 'www.': presente em 51,3% dos legítimos (acrescentado pelo pipeline) e em 8,6% do phishing."
+  ],
+  "cv_rodada1_ngramas_host_completo_sem_www": [
+    {
+      "candidato": "RF atual (referência)",
+      "parametros": "{'max_depth': None}",
+      "recall": 0.6297,
+      "precision": 0.7934,
+      "f1_macro": 0.7297,
+      "accuracy": 0.7327,
+      "f1_desvio": 0.0102,
+      "seg": 2.0
+    },
+    {
+      "candidato": "(a) TF-IDF char 2-4 + LR",
+      "parametros": "{'C': 1.0}",
+      "recall": 0.6369,
+      "precision": 0.8308,
+      "f1_macro": 0.7501,
+      "accuracy": 0.7536,
+      "f1_desvio": 0.0148,
+      "seg": 1.7
+    },
+    {
+      "candidato": "(a) TF-IDF char 2-4 + LR",
+      "parametros": "{'C': 10.0}",
+      "recall": 0.6615,
+      "precision": 0.8181,
+      "f1_macro": 0.7548,
+      "accuracy": 0.7571,
+      "f1_desvio": 0.0105,
+      "seg": 1.8
+    },
+    {
+      "candidato": "(b) HistGradientBoosting",
+      "parametros": "{'learning_rate': 0.05}",
+      "recall": 0.6054,
+      "precision": 0.8188,
+      "f1_macro": 0.7309,
+      "accuracy": 0.7356,
+      "f1_desvio": 0.0145,
+      "seg": 5.0
+    },
+    {
+      "candidato": "(b) HistGradientBoosting",
+      "parametros": "{'learning_rate': 0.1}",
+      "recall": 0.6232,
+      "precision": 0.7998,
+      "f1_macro": 0.7302,
+      "accuracy": 0.7336,
+      "f1_desvio": 0.0149,
+      "seg": 3.4
+    },
+    {
+      "candidato": "(c1) TF-IDF + HOST_FEATURES + LR",
+      "parametros": "{'C': 1.0}",
+      "recall": 0.6341,
+      "precision": 0.8625,
+      "f1_macro": 0.7623,
+      "accuracy": 0.7666,
+      "f1_desvio": 0.0197,
+      "seg": 4.0
+    },
+    {
+      "candidato": "(c1) TF-IDF + HOST_FEATURES + LR",
+      "parametros": "{'C': 10.0}",
+      "recall": 0.6793,
+      "precision": 0.8546,
+      "f1_macro": 0.7796,
+      "accuracy": 0.782,
+      "f1_desvio": 0.0185,
+      "seg": 6.4
+    },
+    {
+      "candidato": "(c2) votação suave: (a) C=1 + (b) lr=0.1",
+      "parametros": "{}",
+      "recall": 0.6363,
+      "precision": 0.8632,
+      "f1_macro": 0.7635,
+      "accuracy": 0.7679,
+      "f1_desvio": 0.0235,
+      "seg": 5.7
+    }
+  ],
+  "atalho_encontrado_ct_m11": "Os n-gramas de maior peso para phishing eram fronteiras de ponto ('.l', '.s', 's.', 'k.'): contagem disfarçada de subdomínios. Como a Tranco só tem domínios registráveis, um legítimo nunca tem subdomínio no treino. O vencedor da rodada 1 (TF-IDF + HOST_FEATURES + LR, C=10) marcava mail.google.com e docs.python.org como phishing e foi DESCARTADO. O conjunto de teste foi consultado uma vez para esse modelo (recall 0,693, precisão 0,843) antes do descarte.",
+  "correcao": "n-gramas só do domínio registrável (features.host_text).",
+  "cv_rodada2_ngramas_dominio_registravel": [
+    {
+      "candidato": "RF atual (referência)",
+      "parametros": "{'max_depth': None}",
+      "recall": 0.6297,
+      "precision": 0.7934,
+      "f1_macro": 0.7297,
+      "accuracy": 0.7327,
+      "f1_desvio": 0.0102,
+      "seg": 2.0
+    },
+    {
+      "candidato": "(a) TF-IDF char 2-4 + LR",
+      "parametros": "{'C': 1.0}",
+      "recall": 0.5247,
+      "precision": 0.7909,
+      "f1_macro": 0.684,
+      "accuracy": 0.6932,
+      "f1_desvio": 0.019,
+      "seg": 1.4
+    },
+    {
+      "candidato": "(a) TF-IDF char 2-4 + LR",
+      "parametros": "{'C': 10.0}",
+      "recall": 0.528,
+      "precision": 0.7669,
+      "f1_macro": 0.6757,
+      "accuracy": 0.6838,
+      "f1_desvio": 0.0155,
+      "seg": 1.6
+    },
+    {
+      "candidato": "(b) HistGradientBoosting",
+      "parametros": "{'learning_rate': 0.05}",
+      "recall": 0.6054,
+      "precision": 0.8188,
+      "f1_macro": 0.7309,
+      "accuracy": 0.7356,
+      "f1_desvio": 0.0145,
+      "seg": 4.6
+    },
+    {
+      "candidato": "(b) HistGradientBoosting",
+      "parametros": "{'learning_rate': 0.1}",
+      "recall": 0.6232,
+      "precision": 0.7998,
+      "f1_macro": 0.7302,
+      "accuracy": 0.7336,
+      "f1_desvio": 0.0149,
+      "seg": 3.1
+    },
+    {
+      "candidato": "(c1) TF-IDF + HOST_FEATURES + LR",
+      "parametros": "{'C': 1.0}",
+      "recall": 0.6035,
+      "precision": 0.861,
+      "f1_macro": 0.7474,
+      "accuracy": 0.7534,
+      "f1_desvio": 0.026,
+      "seg": 3.5
+    },
+    {
+      "candidato": "(c1) TF-IDF + HOST_FEATURES + LR",
+      "parametros": "{'C': 10.0}",
+      "recall": 0.6252,
+      "precision": 0.844,
+      "f1_macro": 0.7507,
+      "accuracy": 0.7551,
+      "f1_desvio": 0.0258,
+      "seg": 6.1
+    },
+    {
+      "candidato": "(c2) votação suave: (a) C=1 + (b) lr=0.1",
+      "parametros": "{}",
+      "recall": 0.6183,
+      "precision": 0.8593,
+      "f1_macro": 0.7535,
+      "accuracy": 0.7586,
+      "f1_desvio": 0.0208,
+      "seg": 4.6
+    }
+  ],
+  "decisao": "Nenhum candidato cumpre o critério na rodada 2. Mantida a Random Forest (previsões idênticas às do modelo publicado).",
+  "sondagem_dominios_legitimos": [
+    {
+      "url": "google.com",
+      "p_phishing_rf_mantida": 0.652,
+      "rotulo_rf_mantida": "potencialmente phishing",
+      "p_phishing_modelo_descartado": 0.776
+    },
+    {
+      "url": "youtube.com",
+      "p_phishing_rf_mantida": 0.253,
+      "rotulo_rf_mantida": "provavelmente legítima",
+      "p_phishing_modelo_descartado": 0.057
+    },
+    {
+      "url": "gov.br",
+      "p_phishing_rf_mantida": 0.745,
+      "rotulo_rf_mantida": "potencialmente phishing",
+      "p_phishing_modelo_descartado": 0.015
+    },
+    {
+      "url": "uol.com.br",
+      "p_phishing_rf_mantida": 0.15,
+      "rotulo_rf_mantida": "provavelmente legítima",
+      "p_phishing_modelo_descartado": 0.363
+    },
+    {
+      "url": "mail.google.com",
+      "p_phishing_rf_mantida": 0.11,
+      "rotulo_rf_mantida": "provavelmente legítima",
+      "p_phishing_modelo_descartado": 0.879
+    },
+    {
+      "url": "accounts.google.com",
+      "p_phishing_rf_mantida": 0.902,
+      "rotulo_rf_mantida": "potencialmente phishing",
+      "p_phishing_modelo_descartado": 0.992
+    },
+    {
+      "url": "docs.python.org",
+      "p_phishing_rf_mantida": 0.129,
+      "rotulo_rf_mantida": "provavelmente legítima",
+      "p_phishing_modelo_descartado": 0.759
+    },
+    {
+      "url": "pt.wikipedia.org",
+      "p_phishing_rf_mantida": 0.155,
+      "rotulo_rf_mantida": "provavelmente legítima",
+      "p_phishing_modelo_descartado": 0.193
+    },
+    {
+      "url": "internetbanking.caixa.gov.br",
+      "p_phishing_rf_mantida": 0.685,
+      "rotulo_rf_mantida": "potencialmente phishing",
+      "p_phishing_modelo_descartado": 0.652
+    },
+    {
+      "url": "web.whatsapp.com",
+      "p_phishing_rf_mantida": 0.826,
+      "rotulo_rf_mantida": "potencialmente phishing",
+      "p_phishing_modelo_descartado": 0.865
+    }
+  ]
+}

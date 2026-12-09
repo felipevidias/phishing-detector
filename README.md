@@ -84,7 +84,7 @@ Se trocar a versão do `@stlite/browser` em `web/index.html`, confira a versão 
 em `requirements.txt` antes de retreinar.
 
 ## Resultados (resumo; detalhes em `reports/metrics.json` e no PDF)
-Random Forest escolhida pela validação cruzada. No teste: recall de phishing 0,576, precisão 0,796, F1 macro 0,708,
+Random Forest escolhida pela validação cruzada (entre 10 configurações de 6 famílias; `reports/cv_comparison.csv`). No teste: recall de phishing 0,576, precisão 0,796, F1 macro 0,708,
 acurácia 0,714. **As metas de desempenho (recall >= 0,90, precisão >= 0,85, F1 >= 0,88, acurácia >= 0,90) não foram
 atingidas** e estão registradas como limitação. Estabilidade na CV, superação do baseline e generalização temporal foram atingidas.
 
@@ -98,8 +98,15 @@ atingidas** e estão registradas como limitação. Estabilidade na CV, superaç�
 - Esquema (`https`) fora do treino pelo mesmo motivo. URLs sem protocolo são tratadas como `http://`.
 - Domínios da Tranco recebem `www.` em 50% dos casos (amostragem com semente) para que "ter subdomínio" não vire atalho.
 - Divisão por domínio registrável (heurística própria, inclui `com.br`, `co.uk` etc.) para evitar vazamento.
-- Falsos positivos em domínios legítimos longos ou com hífens (CT-M12) e até em domínios conhecidos (ex.: `google.com`
-  sai como potencialmente phishing, 65%). Golpes em plataformas legítimas, domínios comprometidos e a proporção de
+- **Tentativa de melhoria descartada** (`reports/experimento_modelos.json`): n-gramas de caracteres (TF-IDF), HistGradientBoosting
+  e combinações foram comparados na mesma validação cruzada, com o critério declarado antes (recall >= RF + 0,01 e
+  precisão >= RF - 0,01). O vencedor da 1ª rodada usava n-gramas do host completo e aprendera a contar subdomínios
+  (atalho de coleta: a Tranco não tem subdomínios), marcando `mail.google.com` e `docs.python.org` como phishing. Foi
+  descartado. Com os n-gramas só do domínio registrável, nenhum candidato cumpriu o critério e a Random Forest foi mantida.
+  A Tranco nunca é usada como allowlist nem como feature (vazaria o rótulo).
+- Falsos positivos em domínios legítimos longos ou com hífens (CT-M12), muito curtos ou com subdomínios de serviço:
+  `google.com` (0,65), `gov.br` (0,75), `accounts.google.com` (0,90) e `web.whatsapp.com` (0,83) saem como potencialmente
+  phishing. No treino, hosts curtos são majoritariamente encurtadores e serviços "link na bio" rotulados como phishing. Golpes em plataformas legítimas, domínios comprometidos e a proporção de
   classes (50/50 no treino vs. realidade) limitam o desempenho.
 - **1º carregamento lento** (~20-40 s) na versão web, pelo download do Pyodide e dos pacotes. Requer navegador com
   suporte a WebAssembly e module workers (ex.: Firefox >= 114).

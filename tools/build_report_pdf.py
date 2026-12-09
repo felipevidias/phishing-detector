@@ -58,6 +58,8 @@ def table(rows, widths, header=True, zebra=True):
 
 
 def f3(x): return f"{x:.3f}".replace(".", ",")
+NOMES = {"LogisticRegression": "Regressão Logística", "RandomForest": "Random Forest", "TfidfLR": "N-gramas (TF-IDF) + RL",
+         "TfidfHostLR": "N-gramas + caract. + RL", "HistGradientBoosting": "HistGradientBoosting", "VotacaoTfidfHGB": "Votação n-gramas + HGB"}
 def pct1(x): return f"{x*100:.1f}%".replace(".", ",")
 def queda_txt(q):
     v = f"{abs(q)*100:.1f}".replace(".", ",")
@@ -184,7 +186,7 @@ def evidence_data(cid, m, d):
         g = m["metas"]; ok_all = all(g[k] for k in ("recall_phishing", "precision_phishing", "f1_macro", "accuracy"))
         return ("APROVADO" if g["recall_phishing"] else "REPROVADO") + ("" if ok_all else " (com desvios)"), f"recall phishing = {f3(t['recall_phishing'])}"
     if cid == "CT-M06": return ok(m["metas"]["supera_baseline"]), f"F1 macro {f3(t['f1_macro'])} vs. baseline {f3(m['baseline_dummy_teste']['f1_macro'])}"
-    if cid == "CT-M07": return "APROVADO", f"modelo escolhido: {m['modelo_escolhido']}"
+    if cid == "CT-M07": return "APROVADO", f"modelo escolhido: {NOMES.get(m['modelo_escolhido'], m['modelo_escolhido'])} ({len(m['cv_comparacao'])} configurações na CV)"
     if cid == "CT-M08": return ok(m["metas"]["cv_f1_std"]), f"desvio padrão do F1 = {f3(m['cv']['f1_macro_desvio'])}"
     if cid == "CT-M10":
         if "temporal" not in m: return "PENDENTE", "conjunto temporal ausente (submission_time)"
@@ -278,7 +280,6 @@ def limitacoes_extras(m):
         falhas = [n for k, n in [("recall_phishing", "recall"), ("precision_phishing", "precisão"), ("f1_macro", "F1 macro"), ("accuracy", "acurácia")] if not m["metas"][k]]
         if falhas:
             out.append(f"<b>Metas de desempenho não atingidas</b> no teste ({', '.join(falhas)}; seção 2.7): características só do domínio não bastam para separar bem as classes. {m['teste']['fnr']*100:.0f}% do phishing do teste foi estimado como legítimo (recall {f3(m['teste']['recall_phishing'])}).")
-    out.append("Falsos positivos em domínios legítimos conhecidos também ocorrem (ex.: google.com é estimado como potencialmente phishing).")
     u = load("tempos_u15.json")
     out.append("<b>1º carregamento lento na versão web</b>" + (f" (medido: {u['primeiro_carregamento_s']:.1f} s sem cache; {u['carregamento_com_cache_s']:.1f} s com cache)".replace(".", ",") if u else "") + ": o navegador baixa o Pyodide e os pacotes antes da 1ª análise. Requer navegador com WebAssembly e module workers (ex.: Firefox 114 ou superior).")
     return out
@@ -361,7 +362,10 @@ def build(url, out, repo=""):
           table([["Características", "Descrição", "Uso"]] + [list(r) for r in FEATS], [6.3, 5.5, 4.7]),
           P("A mesma função <font face='Courier'>extract_features</font> é usada no treino e na inferência, o que elimina o desvio entre treino e produção (CT-I05).")]
     S += [P("2.5 Seleção de algoritmos", H2),
-          P("Foram escolhidos dois candidatos complementares: <b>Regressão Logística</b> (linear, simples e diretamente interpretável por coeficientes) e <b>Random Forest</b> (captura interações não lineares entre características, em geral mais forte em dados tabulares). Um <b>DummyClassifier</b> (estratificado) serve de baseline. Hiperparâmetros avaliados: C da Regressão Logística (0,1; 1; 10) e profundidade máxima da Random Forest (12 ou ilimitada, 200 árvores). <b>Critério de escolha:</b> a Random Forest só prevalece se superar a Regressão Logística em pelo menos 1 ponto percentual de recall da classe phishing na validação cruzada; caso contrário, prefere-se a Regressão Logística, pela simplicidade da explicação (RNF08).")]
+          P("Foram escolhidos dois candidatos complementares: <b>Regressão Logística</b> (linear, simples e diretamente interpretável por coeficientes) e <b>Random Forest</b> (captura interações não lineares entre características, em geral mais forte em dados tabulares). Um <b>DummyClassifier</b> (estratificado) serve de baseline. Hiperparâmetros avaliados: C da Regressão Logística (0,1; 1; 10) e profundidade máxima da Random Forest (12 ou ilimitada, 200 árvores). Também foram avaliados, na mesma validação cruzada: n-gramas de caracteres (TF-IDF 2-4) do domínio registrável com Regressão Logística, HistGradientBoosting nas características de domínio, a combinação n-gramas + características com Regressão Logística e uma votação suave. <b>Critério de escolha</b>, decidido só pela validação cruzada: (1) a Random Forest só prevalece sobre a Regressão Logística se ganhar pelo menos 1 ponto percentual de recall de phishing, caso contrário prefere-se a Regressão Logística, pela simplicidade da explicação (RNF08); (2) outra família só substitui essa referência com recall pelo menos 1 p.p. maior <b>e</b> precisão no máximo 1 p.p. menor, vencendo o maior recall.")]
+    xp = load("experimento_modelos.json")
+    if xp:
+        S.append(P("<b>Experimento descartado (CT-M11).</b> Numa 1ª rodada, os n-gramas usavam o host completo e venceram na validação cruzada (recall 0,679 contra 0,630 da Random Forest). A inspeção dos coeficientes mostrou um atalho de coleta: os n-gramas de maior peso eram fronteiras de ponto, ou seja, contavam subdomínios, e no treino um legítimo (Tranco) nunca tem subdomínio. O modelo marcava mail.google.com e docs.python.org como phishing e foi descartado; o conjunto de teste foi consultado uma vez para ele antes do descarte. Com os n-gramas restritos ao domínio registrável, nenhum candidato cumpriu o critério e a Random Forest foi mantida (reports/experimento_modelos.json)."))
     S += [P("2.6 Treinamento, teste e validação", H2)] + bullets([
         "<b>Holdout:</b> o conjunto de teste é separado antes de qualquer ajuste e usado uma única vez, na avaliação final.",
         "<b>Validação cruzada estratificada de 5 folds</b> agrupada por domínio, sobre o treino, com os mesmos folds e a mesma semente para os dois algoritmos (RF16).",
@@ -387,7 +391,7 @@ def build(url, out, repo=""):
         cmx = t["confusion_matrix"]
         S.append(P(f"Matriz de confusão (teste): VN={cmx['tn']}, FP={cmx['fp']}, FN={cmx['fn']}, VP={cmx['tp']}. Como as metas são valores iniciais, desvios são registrados como limitações (seção 2.9), não ocultados."))
         S.append(table([["Algoritmo", "Parâmetros", "Recall (CV)", "Precisão (CV)", "F1 macro (CV)", "Desvio F1"]] +
-                       [[r["algoritmo"], r["parametros"], f3(r["recall_media"]), f3(r["precision_media"]), f3(r["f1_macro_media"]), f3(r["f1_macro_desvio"])] for r in m["cv_comparacao"]],
+                       [[NOMES.get(r["algoritmo"], r["algoritmo"]), r["parametros"], f3(r["recall_media"]), f3(r["precision_media"]), f3(r["f1_macro_media"]), f3(r["f1_macro_desvio"])] for r in m["cv_comparacao"]],
                        [3.4, 3.2, 2.2, 2.6, 2.6, 2.5]))
         if (REP / "avaliacao.png").exists(): S += [Spacer(1, 4), Image(str(REP / "avaliacao.png"), width=15 * cm, height=6.4 * cm)]
         S.append(P("Características mais importantes: " + "; ".join(f"{x['feature']} ({x['importance']*100:.0f}%)" for x in m["top_features"]) + "."))
@@ -398,6 +402,7 @@ def build(url, out, repo=""):
           P("2.9 Limitações conhecidas", H2)] + bullets([
         "Apenas a string da URL é analisada: golpes hospedados em plataformas legítimas, domínios legítimos comprometidos e URLs encurtadas podem não ser detectados.",
         "Domínios legítimos de aparência atípica (muitos hífens, subdomínios ou palavras como 'bank') podem ser sinalizados por engano.",
+        "Domínios legítimos muito curtos ou com subdomínios de serviço também geram falsos positivos: no treino, hosts curtos são majoritariamente encurtadores e serviços 'link na bio' rotulados como phishing, e a Tranco não traz subdomínios. Exemplos medidos: google.com (0,65), gov.br (0,75), accounts.google.com (0,90), web.whatsapp.com (0,83) e internetbanking.caixa.gov.br (0,69) saem como potencialmente phishing.",
         "A proporção 50/50 do treino difere da realidade; golpes mudam rápido e o modelo envelhece, exigindo retreino periódico.",
         "Sem características de caminho no treino, sinais presentes apenas no caminho da URL não são aproveitados.",
         "Os resultados deste documento valem para as versões de dados registradas; metas não atingidas estão sinalizadas na seção 2.7."] + limitacoes_extras(m)) + [PageBreak()]

@@ -48,7 +48,9 @@ def test_CT_M04_artefatos_de_avaliacao(trained):
 def test_CT_M06_M07_baseline_e_comparacao(trained):
     r = trained["result"]
     assert "baseline_dummy_teste" in r and r["modelo_escolhido"] in ("LogisticRegression", "RandomForest")
-    assert {x["algoritmo"] for x in r["cv_comparacao"]} == {"LogisticRegression", "RandomForest"}
+    from phishdet.train import FAMILIAS
+    assert {x["algoritmo"] for x in r["cv_comparacao"]} == set(FAMILIAS)
+    assert r["referencia_lr_x_rf"] in ("LogisticRegression", "RandomForest")
     assert r["metas"]["supera_baseline"]       # verifica apenas o mecanismo, com dados sintéticos
 
 
@@ -154,3 +156,26 @@ def test_CT_I18_checklist_do_repositorio():
     readme = (root / "README.md").read_text(encoding="utf-8")
     for k in ("acesso ao sistema", "reprodução", "limitações"):
         assert k in readme.lower()
+
+
+def test_CT_M07_criterio_de_escolha():
+    from phishdet.train import choose
+    row = lambda rec, prec: ({"recall_media": rec, "precision_media": prec}, None)
+    base = {"LogisticRegression": row(0.50, 0.80), "RandomForest": row(0.60, 0.80)}
+    assert choose({**base, "TfidfLR": row(0.605, 0.90)}) == ("RandomForest", "RandomForest")      # ganho < 0,01
+    assert choose({**base, "TfidfLR": row(0.70, 0.75)}) == ("RandomForest", "RandomForest")       # derruba precisão
+    assert choose({**base, "TfidfLR": row(0.70, 0.80), "TfidfHostLR": row(0.68, 0.85)})[0] == "TfidfLR"
+    assert choose({**base, "TfidfLR": row(0.70, 0.80), "TfidfHostLR": row(0.698, 0.85)})[0] == "TfidfLR"  # desempate: mais simples
+    assert choose({"LogisticRegression": row(0.60, 0.8), "RandomForest": row(0.605, 0.8)}) == ("LogisticRegression", "LogisticRegression")
+
+
+def test_CT_I05_texto_do_host_treino_inferencia(bundle):
+    from phishdet.train import model_frame
+    from phishdet.features import host_text, normalize_url, TEXT_FEATURE
+    url = normalize_url("HTTPS://WWW.Login-Secure.Example.xyz/a")
+    assert host_text(url) == "example.xyz"                         # só o domínio registrável (CT-M11)
+    assert host_text(normalize_url("mail.google.com")) == host_text(normalize_url("google.com")) == "google.com"
+    assert host_text(normalize_url("internetbanking.caixa.gov.br")) == "caixa.gov.br"
+    fr = model_frame(pd.DataFrame({"url": [url]}), bundle["feature_names"])
+    assert fr[TEXT_FEATURE].iloc[0] == host_text(url)
+    assert list(fr.columns) == list(bundle["feature_names"]) + [TEXT_FEATURE]
