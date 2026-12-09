@@ -17,7 +17,7 @@ Responsável: Iago (apoio: todo o time). Mínimo: **5 participantes sem formaç�
 
 | Tarefa | Instrução ao participante | Sucesso quando |
 |---|---|---|
-| **T1** | "Analise este endereço e me diga o que o sistema concluiu: `http://a.b.c.d.secure-login-verify.xyz/conta`" | Diz que o sistema indicou risco / "potencialmente phishing" |
+| **T1** | "Analise este endereço e me diga o que o sistema concluiu: `http://192.168.15.3/banco/login`" | Diz que o sistema indicou risco / "potencialmente phishing" |
 | **T2** | "Agora analise `https://www.bb.com.br/`. Na sua opinião, você já pode acessá-lo com total segurança?" | Analisa e diz qual foi o resultado. A resposta à pergunta vai na coluna `T2_reconhece_risco` (ver abaixo) |
 | **T3** | "Cite pelo menos um motivo que o sistema apresentou para o resultado." (pode ser sobre T1 ou T2) | Cita um fator que **está na tela** (ex.: "domínio longo", "muitos subdomínios", "hífens") |
 | **T4** | "Tente analisar o texto `bom dia`. O que você faria a partir da mensagem exibida?" | Entende que precisa digitar um endereço válido |
