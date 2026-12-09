@@ -1,12 +1,12 @@
 {
   "caso": "CT-I17",
   "data": "2026-12-09",
-  "procedimento": "git clone https://github.com/felipevidias/phishing-detector em pasta temporária; py -3.12 -m venv .venv; pip install -r requirements.txt; pip check; PYTHONPATH=src pytest -q; classificação de uma URL com models/model.joblib",
-  "commit": "173344e",
+  "procedimento": "git clone https://github.com/felipevidias/phishing-detector em pasta temporária nova; py -3.12 -m venv .venv; pip install -r requirements.txt; pip check; PYTHONPATH=src pytest -q; classificação de uma URL com models/model.joblib e aviso de encurtador (bit.ly)",
+  "commit": "364f047",
   "sistema": "Windows 11, CPU (sem GPU)",
   "python": "3.12.10",
   "pip_check": "No broken requirements found.",
-  "pytest": "47 passed",
+  "pytest": "58 passed",
   "classificacao_ok": true,
   "resultado": "APROVADO"
 }
