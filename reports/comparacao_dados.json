@@ -1,0 +1,120 @@
+{
+  "aviso": "Conjuntos de dados diferentes: a comparação não é direta. A queda na CV vem da remoção de atalhos dos dados.",
+  "mudancas": [
+    "URLs de encurtadores e plataformas de links/hospedagem removidas das duas classes (src/phishdet/plataformas.py)",
+    "'www.' inicial ignorado nas características de domínio, em vez de inserir 'www.' em 50% dos legítimos",
+    "classe legítima a partir da lista Tranco com subdomínios (ID 8PNYV) em vez da lista só de domínios (648YX)"
+  ],
+  "antes": {
+    "modelo": "RandomForest",
+    "parametros": "{'max_depth': None}",
+    "cv": {
+      "recall_media": 0.6296943231441048,
+      "precision_media": 0.7933704968498956,
+      "f1_macro_media": 0.7296663489144798,
+      "f1_macro_desvio": 0.010246406258027372
+    },
+    "teste": {
+      "recall_phishing": 0.5755458515283843,
+      "precision_phishing": 0.7958937198067633,
+      "f1_macro": 0.7084821013152452,
+      "accuracy": 0.7140986468790921,
+      "fpr": 0.1474694589877836
+    },
+    "temporal_recall": 0.7796610169491526,
+    "tamanhos": {
+      "train": 11450,
+      "val": 2289,
+      "test": 2291,
+      "temporal_phishing": 944
+    }
+  },
+  "depois": {
+    "modelo": "RandomForest",
+    "parametros": "{'max_depth': 12}",
+    "cv": {
+      "recall_media": 0.5883824235401633,
+      "precision_media": 0.7532937008720543,
+      "f1_macro_media": 0.694213410715536,
+      "f1_macro_desvio": 0.018332329218014604
+    },
+    "teste": {
+      "recall_phishing": 0.5982318271119843,
+      "precision_phishing": 0.7346200241254524,
+      "f1_macro": 0.6883755619498366,
+      "accuracy": 0.6910609037328095,
+      "fpr": 0.21611001964636542
+    },
+    "temporal_recall": 0.7940813810110974,
+    "tamanhos": {
+      "train": 10184,
+      "val": 2036,
+      "test": 2036,
+      "temporal_phishing": 811
+    }
+  },
+  "lista_controle": {
+    "antes_legitimas": 23,
+    "depois_legitimas": 23,
+    "n": 32,
+    "mudaram": [
+      {
+        "url": "google.com",
+        "antes": "potencialmente phishing",
+        "p_antes": 0.652,
+        "depois": "provavelmente legítima",
+        "p_depois": 0.318
+      },
+      {
+        "url": "gov.br",
+        "antes": "potencialmente phishing",
+        "p_antes": 0.745,
+        "depois": "provavelmente legítima",
+        "p_depois": 0.292
+      },
+      {
+        "url": "mail.google.com",
+        "antes": "provavelmente legítima",
+        "p_antes": 0.11,
+        "depois": "potencialmente phishing",
+        "p_depois": 0.623
+      },
+      {
+        "url": "pt.wikipedia.org",
+        "antes": "provavelmente legítima",
+        "p_antes": 0.155,
+        "depois": "potencialmente phishing",
+        "p_depois": 0.605
+      },
+      {
+        "url": "docs.python.org",
+        "antes": "provavelmente legítima",
+        "p_antes": 0.129,
+        "depois": "potencialmente phishing",
+        "p_depois": 0.579
+      },
+      {
+        "url": "outlook.live.com",
+        "antes": "provavelmente legítima",
+        "p_antes": 0.283,
+        "depois": "potencialmente phishing",
+        "p_depois": 0.621
+      },
+      {
+        "url": "amazon.com.br",
+        "antes": "potencialmente phishing",
+        "p_antes": 0.525,
+        "depois": "provavelmente legítima",
+        "p_depois": 0.272
+      },
+      {
+        "url": "mercadolivre.com.br",
+        "antes": "potencialmente phishing",
+        "p_antes": 0.755,
+        "depois": "provavelmente legítima",
+        "p_depois": 0.473
+      }
+    ]
+  },
+  "decisao": "Mantida pela equipe (2026-12-08), apesar da queda na CV, por remover atalhos de coleta."
+}

@@ -86,3 +86,22 @@ def test_CT_U16_falha_de_carregamento_do_modelo(tmp_path, monkeypatch):
     assert not at.exception
     assert any(T.MODEL_UNAVAILABLE in e.value for e in at.error)
     assert "Traceback" not in all_text(at)
+
+
+def test_encurtador_ou_plataforma_mensagem_propria(trained, monkeypatch):
+    at = analyze(run_app(trained["model"], monkeypatch), "https://bit.ly/3abcde")
+    assert not at.exception
+    assert len(at.error) == 0 and len(at.success) == 0              # não classifica (nem como legítimo)
+    assert any(T.PLATFORM_TITLE in w.value and "Tenha cautela" in w.value for w in at.warning)
+    assert "confiança" not in all_text(at).lower().split("aprendizado")[-1] or not at.caption
+
+
+def test_versao_web_monta_todos_os_arquivos_do_pacote():
+    """web/index.html precisa montar todo módulo e lista de src/phishdet, senão o site quebra no navegador."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "web/index.html").read_text(encoding="utf-8")
+    pacote = [p.relative_to(root).as_posix() for p in (root / "src/phishdet").rglob("*")
+              if p.suffix in (".py", ".txt") and "__pycache__" not in p.parts]
+    faltando = [p for p in pacote if f'"{p}"' not in html]
+    assert not faltando, faltando

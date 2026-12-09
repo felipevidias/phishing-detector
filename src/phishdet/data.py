@@ -9,10 +9,10 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
+from . import plataformas
 from .features import InvalidURL, normalize_url, registrable_domain
 
 
@@ -54,13 +54,22 @@ def clean_urls(df: pd.DataFrame):
 
 
 def build_legit_urls(tranco: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
-    """Tranco só tem domínios. Amostra n e prefixa 'www.' em 50% (domínios registráveis
-    nunca teriam subdomínio, o que seria um atalho para o modelo - CT-M11)."""
-    rng = np.random.default_rng(seed)
+    """Amostra n hosts da Tranco (lista com subdomínios reais) como URLs 'https://<host>'.
+    Nenhum 'www.' ou subdomínio é inventado; o 'www.' inicial é ignorado nas características (features.py)."""
     s = tranco.sample(n=min(n, len(tranco)), random_state=seed)
-    www = rng.random(len(s)) < 0.5
-    urls = ["https://" + ("www." if w else "") + str(d).strip().lower() for d, w in zip(s["domain"], www)]
+    urls = ["https://" + str(d).strip().lower() for d in s["domain"]]
     return pd.DataFrame({"url": urls, "submission_time": pd.NaT})
+
+
+def is_platform_url(url: str) -> bool:
+    return plataformas.match(urlsplit(url).hostname or "") is not None
+
+
+def drop_platforms(df: pd.DataFrame):
+    """Remove URLs de encurtadores e plataformas de links/hospedagem: pela string do domínio não dá para
+    julgar o destino (plataformas.py). Retorna (df filtrado, nº removido)."""
+    mask = df["url"].map(is_platform_url)
+    return df[~mask].reset_index(drop=True), int(mask.sum())
 
 
 def add_group(df: pd.DataFrame) -> pd.DataFrame:
@@ -120,12 +129,17 @@ def make_dataset(phishtank_csv, tranco_csv, out_dir="data/processed", report_pat
                  seed=42, top_n=500_000, max_per_class=None, max_per_domain=20) -> dict:
     ph, rep_ph = clean_urls(load_phishtank(phishtank_csv))
     ph["label"] = 1
+    ph, rem_ph = drop_platforms(ph)
+    rep_ph["apos_remover_encurtadores_plataformas"] = len(ph)
     ph = add_group(ph)
     n_dom = ph["group"].nunique()
     ph = cap_per_domain(ph, max_per_domain, seed).drop(columns="group").reset_index(drop=True)
     rep_ph["apos_limite_por_dominio"] = len(ph)
     n_legit = len(ph) if max_per_class is None else min(len(ph), max_per_class)
     tr = load_tranco(tranco_csv, top_n)
+    plat_tr = tr["domain"].astype(str).str.lower().map(lambda d: plataformas.match(d) is not None)
+    rem_tr = int(plat_tr.sum())
+    tr = tr[~plat_tr]                              # antes da amostragem, para manter o balanceamento
     lg = build_legit_urls(tr, n_legit, seed)
     lg, rep_lg = clean_urls(lg)
     lg["label"] = 0
@@ -139,6 +153,11 @@ def make_dataset(phishtank_csv, tranco_csv, out_dir="data/processed", report_pat
     for name, d in [("train", train), ("val", val), ("test", test), ("temporal", temporal)]:
         d.to_csv(out / f"{name}.csv", index=False)
     report = {"seed": seed, "limite_urls_por_dominio": max_per_domain, "dominios_phishing": n_dom,
+              "removidas_encurtadores_plataformas": {"phishtank": rem_ph, f"tranco_top_{top_n}": rem_tr,
+                                                     "dominios_nas_listas": plataformas.total()},
+              "tranco_hosts_com_subdominio_na_amostra": round(float(lg["url"].map(
+                  lambda u: len((urlsplit(u).hostname or "").removeprefix("www.").split(".")) >
+                  len(registrable_domain((urlsplit(u).hostname or "").removeprefix("www.")).split("."))).mean()), 4),
               "limpeza_phishtank": rep_ph, "limpeza_tranco": rep_lg,
               "tamanhos": {k: len(v) for k, v in [("train", train), ("val", val), ("test", test), ("temporal_phishing", temporal)]},
               "proporcao_phishing": {k: round(float(v["label"].mean()), 4) for k, v in [("train", train), ("val", val), ("test", test)]},
@@ -154,7 +173,7 @@ def make_dataset(phishtank_csv, tranco_csv, out_dir="data/processed", report_pat
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Prepara os dados (PhishTank + Tranco).")
     ap.add_argument("--phishtank", required=True, help="CSV do PhishTank (colunas url, submission_time, verified)")
-    ap.add_argument("--tranco", required=True, help="CSV da Tranco (rank,domain; sem cabeçalho)")
+    ap.add_argument("--tranco", required=True, help="CSV da Tranco com subdomínios (rank,domain; sem cabeçalho), ex.: lista diária ?subdomains=true")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--top-n", type=int, default=500_000)
     ap.add_argument("--max-per-domain", type=int, default=20,

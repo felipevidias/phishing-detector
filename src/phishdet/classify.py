@@ -8,6 +8,9 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
+from urllib.parse import urlsplit
+
+from . import plataformas
 from .features import InvalidURL, extract_features, host_text, normalize_url
 
 LABEL_PHISHING = "potencialmente phishing"
@@ -27,6 +30,14 @@ _DESCRIBE = {
     "has_port": lambda v: "A URL indica uma porta de conexão explícita." if v >= 1 else None,
     "host_entropy": lambda v: "O nome do domínio parece uma sequência aleatória de caracteres." if v >= 3.8 else None,
 }
+
+
+class NotAssessable(ValueError):
+    """Encurtador ou plataforma de links/hospedagem: o destino não pode ser avaliado pelo endereço."""
+
+    def __init__(self, categoria: str, dominio: str):
+        super().__init__(f"{categoria}: {dominio}")
+        self.categoria, self.dominio = categoria, dominio
 
 
 class ModelUnavailable(RuntimeError):
@@ -89,6 +100,9 @@ def _ngram_trechos(model, text: str, k=3) -> list:
 
 def classify(raw_url: str, bundle: dict) -> Result:
     url = normalize_url(raw_url)          # levanta InvalidURL antes de tocar no modelo (RF02)
+    m = plataformas.match(urlsplit(url).hostname or "")
+    if m:                                 # não classifica: o domínio não diz nada sobre o destino
+        raise NotAssessable(*m)
     names, model = bundle["feature_names"], bundle["model"]
     text_col = bundle.get("text_feature")
     feats = extract_features(url)

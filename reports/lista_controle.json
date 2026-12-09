@@ -1,0 +1,344 @@
+{
+  "antes": {
+    "n": 32,
+    "contagem": {
+      "potencialmente phishing": 9,
+      "provavelmente legítima": 23
+    },
+    "legitimas": 23,
+    "itens": [
+      {
+        "url": "google.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.652
+      },
+      {
+        "url": "youtube.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.253
+      },
+      {
+        "url": "gov.br",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.745
+      },
+      {
+        "url": "www.gov.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.16
+      },
+      {
+        "url": "uol.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.15
+      },
+      {
+        "url": "accounts.google.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.902
+      },
+      {
+        "url": "mail.google.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.11
+      },
+      {
+        "url": "docs.google.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.611
+      },
+      {
+        "url": "web.whatsapp.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.826
+      },
+      {
+        "url": "internetbanking.caixa.gov.br",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.685
+      },
+      {
+        "url": "caixa.gov.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.233
+      },
+      {
+        "url": "nubank.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.433
+      },
+      {
+        "url": "github.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.276
+      },
+      {
+        "url": "wikipedia.org",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.318
+      },
+      {
+        "url": "pt.wikipedia.org",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.155
+      },
+      {
+        "url": "docs.python.org",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.129
+      },
+      {
+        "url": "microsoft.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.22
+      },
+      {
+        "url": "login.microsoftonline.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.864
+      },
+      {
+        "url": "outlook.live.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.283
+      },
+      {
+        "url": "apple.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.209
+      },
+      {
+        "url": "icloud.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.281
+      },
+      {
+        "url": "amazon.com.br",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.525
+      },
+      {
+        "url": "mercadolivre.com.br",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.755
+      },
+      {
+        "url": "itau.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.159
+      },
+      {
+        "url": "bb.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.148
+      },
+      {
+        "url": "bradesco.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.278
+      },
+      {
+        "url": "globo.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.386
+      },
+      {
+        "url": "g1.globo.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.072
+      },
+      {
+        "url": "netflix.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.361
+      },
+      {
+        "url": "instagram.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.284
+      },
+      {
+        "url": "linkedin.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.233
+      },
+      {
+        "url": "paypal.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.307
+      }
+    ],
+    "data": "2026-12-09T00:54:08+00:00"
+  },
+  "depois": {
+    "n": 32,
+    "contagem": {
+      "provavelmente legítima": 23,
+      "potencialmente phishing": 9
+    },
+    "legitimas": 23,
+    "itens": [
+      {
+        "url": "google.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.318
+      },
+      {
+        "url": "youtube.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.292
+      },
+      {
+        "url": "gov.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.292
+      },
+      {
+        "url": "www.gov.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.292
+      },
+      {
+        "url": "uol.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.134
+      },
+      {
+        "url": "accounts.google.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.868
+      },
+      {
+        "url": "mail.google.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.623
+      },
+      {
+        "url": "docs.google.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.713
+      },
+      {
+        "url": "web.whatsapp.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.528
+      },
+      {
+        "url": "internetbanking.caixa.gov.br",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.53
+      },
+      {
+        "url": "caixa.gov.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.273
+      },
+      {
+        "url": "nubank.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.293
+      },
+      {
+        "url": "github.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.315
+      },
+      {
+        "url": "wikipedia.org",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.318
+      },
+      {
+        "url": "pt.wikipedia.org",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.605
+      },
+      {
+        "url": "docs.python.org",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.579
+      },
+      {
+        "url": "microsoft.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.312
+      },
+      {
+        "url": "login.microsoftonline.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.759
+      },
+      {
+        "url": "outlook.live.com",
+        "resultado": "potencialmente phishing",
+        "p_phishing": 0.621
+      },
+      {
+        "url": "apple.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.304
+      },
+      {
+        "url": "icloud.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.302
+      },
+      {
+        "url": "amazon.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.272
+      },
+      {
+        "url": "mercadolivre.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.473
+      },
+      {
+        "url": "itau.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.238
+      },
+      {
+        "url": "bb.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.144
+      },
+      {
+        "url": "bradesco.com.br",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.314
+      },
+      {
+        "url": "globo.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.313
+      },
+      {
+        "url": "g1.globo.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.5
+      },
+      {
+        "url": "netflix.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.323
+      },
+      {
+        "url": "instagram.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.32
+      },
+      {
+        "url": "linkedin.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.321
+      },
+      {
+        "url": "paypal.com",
+        "resultado": "provavelmente legítima",
+        "p_phishing": 0.311
+      }
+    ],
+    "data": "2026-12-09T00:59:32+00:00"
+  }
+}

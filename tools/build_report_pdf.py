@@ -79,7 +79,7 @@ RF = [
     ("RF09", "Quando classificada como phishing, o usuário recebe alerta recomendando cautela.", "ui_text.PHISHING_BODY; CT-U04"),
     ("RF10", "O treinamento é um pipeline reprodutível (semente fixa, sem intervenção manual).", "data.py, train.py; CT-I15, CT-M09"),
     ("RF11", "A classe phishing vem de URLs verificadas do PhishTank.", "data.load_phishtank"),
-    ("RF12", "A classe legítima vem de domínios da Tranco List.", "data.load_tranco, build_legit_urls"),
+    ("RF12", "A classe legítima vem de hosts da Tranco List (versão com subdomínios).", "data.load_tranco, build_legit_urls"),
     ("RF13", "Os dados são limpos, deduplicados e balanceados.", "data.clean_urls, balance; CT-M02, CT-M03"),
     ("RF14", "Divisão estratificada em treino, validação e teste.", "data.group_split; CT-M01"),
     ("RF15", "Avaliação com acurácia, precisão, recall, F1 e matriz de confusão.", "train.metrics; CT-M04, CT-M05"),
@@ -239,8 +239,8 @@ def arch_drawing():
             s = 1 if y2 > y1 else -1; d.add(Polygon([x2, y2, x2 - 3, y2 - 5 * s, x2 + 3, y2 - 5 * s], fillColor=NAVY, strokeColor=NAVY))
     d.add(String(4, 316, "A) Pipeline offline (executado pelo time)", fontName="Helvetica-Bold", fontSize=8.5, fillColor=NAVY))
     box(4, 262, 92, 44, ["PhishTank", "URLs de phishing", "verificadas (CSV)"], "#fde4e4")
-    box(4, 212, 92, 44, ["Tranco List", "domínios legítimos", "(CSV)"], "#e0f3e4")
-    box(130, 232, 110, 60, ["data.py", "limpeza, dedup, limite", "por domínio, balanceamento", "divisão por domínio", "holdout temporal"])
+    box(4, 212, 92, 44, ["Tranco List", "hosts legítimos", "(com subdomínios)"], "#e0f3e4")
+    box(130, 232, 110, 60, ["data.py", "limpeza, dedup, sem", "encurtadores/plataformas,", "limite e divisão por", "domínio, holdout temporal"])
     box(270, 232, 100, 60, ["features.py", "normalização e", "extração (HOST_FEATURES)"])
     box(398, 232, 78, 60, ["train.py", "CV 5 folds, LR x RF", "baseline, métricas"])
     box(398, 160, 78, 56, ["model.joblib", "+ reports/", "(metrics, gráficos)"], "#fff3cd")
@@ -272,6 +272,36 @@ def concentracao():
         g = Counter(r["group"] for r in csv.DictReader(open(f, encoding="utf-8")) if r["label"] == "1")
         vals.append(max(g.values()) / sum(g.values()))
     return f" Com ele, o maior domínio responde por no máximo {max(vals)*100:.1f}% do phishing de cada conjunto.".replace(".", ",", 1) if vals else ""
+
+
+def fpr_lim(m):
+    if not m: return "Taxa de falsos positivos: ver seção 2.7."
+    return (f"<b>Taxa de falsos positivos de {m['teste']['fpr']*100:.1f}% no teste</b>".replace(".", ",") +
+            ": cerca de 1 em cada 5 endereços legítimos é sinalizado como potencialmente phishing. Por isso a interface fala em 'potencialmente' e recomenda conferir, nunca afirma fraude.")
+
+
+def comparacao_dados():
+    c, lc = load("comparacao_dados.json"), load("lista_controle.json")
+    if not c: return []
+    a, b = c["antes"], c["depois"]
+    nome = lambda x: f"{NOMES.get(x['modelo'], x['modelo'])} {x['parametros']}"
+    tri = lambda d, k1, k2, k3: f"{f3(d[k1])} / {f3(d[k2])} / {f3(d[k3])}"
+    S = [CondPageBreak(8 * cm), P("2.10 Comparação com a versão anterior dos dados", H2),
+         P("<b>A comparação não é direta:</b> os conjuntos de dados são diferentes. A versão atual removeu três atalhos de coleta (encurtadores/plataformas, 'www.' artificial nos legítimos e legítimos sem subdomínio; seção 2.3). Com eles, o modelo podia acertar por sinais que não dizem nada sobre golpe (ex.: 'é um QR code' ou 'não tem subdomínio'); sem eles, a tarefa é mais difícil e a <b>queda na validação cruzada é a consequência esperada</b>. A equipe decidiu manter os dados novos por serem mais fiéis ao uso real (reports/comparacao_dados.json)."),
+         table([["", "Versão anterior", "Versão atual"],
+                ["Modelo escolhido pela CV", nome(a), nome(b)],
+                ["CV: recall / precisão / F1 macro", tri(a["cv"], "recall_media", "precision_media", "f1_macro_media"), tri(b["cv"], "recall_media", "precision_media", "f1_macro_media")],
+                ["Teste: recall / precisão / F1 macro", tri(a["teste"], "recall_phishing", "precision_phishing", "f1_macro"), tri(b["teste"], "recall_phishing", "precision_phishing", "f1_macro")],
+                ["Teste: taxa de falsos positivos", pct1(a["teste"]["fpr"]), pct1(b["teste"]["fpr"])],
+                ["Recall no conjunto temporal", f3(a["temporal_recall"]), f3(b["temporal_recall"])],
+                ["Tamanho do teste", str(a["tamanhos"]["test"]), str(b["tamanhos"]["test"])],
+                ["Lista de controle: legítimos corretos", f"{c['lista_controle']['antes_legitimas']} de {c['lista_controle']['n']}", f"{c['lista_controle']['depois_legitimas']} de {c['lista_controle']['n']}"]], [6, 5, 5.5])]
+    S.append(P(f"<b>Lista de controle</b> (tests/lista_controle.txt): {c['lista_controle']['n']} sites legítimos conhecidos, fixada antes do treino e usada só como checagem qualitativa, nunca para escolher modelo ou hiperparâmetros. O total de acertos não mudou, mas os erros mudaram:"))
+    m = c["lista_controle"]["mudaram"]
+    S.append(table([["Site", "Versão anterior", "Versão atual"]] +
+                   [[x["url"], f"{x['antes']} ({f3(x['p_antes'])})", f"{x['depois']} ({f3(x['p_depois'])})"] for x in m], [5, 5.7, 5.8]))
+    S.append(P("Domínios curtos e sem subdomínio (google.com, gov.br, amazon.com.br, mercadolivre.com.br) deixaram de ser sinalizados; subdomínios de serviço (mail.google.com, pt.wikipedia.org, docs.python.org, outlook.live.com) passaram a ser. Os valores entre parênteses são a probabilidade estimada de phishing."))
+    return S
 
 
 def limitacoes_extras(m):
@@ -336,16 +366,21 @@ def build(url, out, repo=""):
 
     # ---- 2
     S += [P("2. Construção, treinamento, teste e validação do modelo", H1), P("2.1 Coleta dos dados", H2),
-          P("Classe positiva (phishing): URLs verificadas (<i>verified = yes</i>) do <b>PhishTank</b> (RF11). Classe negativa (legítimas): domínios da <b>Tranco List</b> (RF12), uma lista de popularidade que combina várias fontes e é mais resistente a manipulação. As datas de download e as versões dos arquivos são registradas no repositório para permitir reprodução."),
+          P("Classe positiva (phishing): URLs verificadas (<i>verified = yes</i>) do <b>PhishTank</b> (RF11). Classe negativa (legítimas): hosts da <b>Tranco List</b> (RF12), uma lista de popularidade que combina várias fontes e é mais resistente a manipulação. É usada a versão <b>com subdomínios</b> (lista diária com <i>subdomains=true</i>, ID 8PNYV), para que a classe legítima também tenha subdomínios reais (ex.: docs.google.com). As datas de download, versões e SHA-256 ficam em data/FONTES.md."),
+          P("<b>Listas de encurtadores e plataformas</b> (src/phishdet/dados/): encurtadores do projeto público <i>PeterDaveHello/url-shorteners</i> (licença <b>CC-BY-SA-4.0</b>); plataformas onde terceiros criam subdomínios, da seção PRIVATE da <i>Public Suffix List</i> (licença <b>MPL-2.0</b>); e um complemento de 3 domínios indicados pela equipe (ead.me, q-r.to, linkin.bio). Os arquivos mantêm as licenças de origem e o cabeçalho com fonte e data; tools/atualizar_plataformas.py os regenera."),
           P("2.2 Limpeza e tratamento", H2),
-          P("O pipeline (<font face='Courier'>data.py</font>) executa, nesta ordem: (1) descarte de registros vazios; (2) normalização das URLs e descarte das malformadas; (3) remoção de duplicidades exatas e pós-normalização; (4) <b>limite de URLs de phishing por domínio registrável</b> (amostra com semente); (5) balanceamento por subamostragem da classe majoritária (RF13); (6) divisão estratificada em treino, validação e teste, agrupada por domínio registrável (RF14).")]
+          P("O pipeline (<font face='Courier'>data.py</font>) executa, nesta ordem: (1) descarte de registros vazios; (2) normalização das URLs e descarte das malformadas; (3) remoção de duplicidades exatas e pós-normalização; (3b) <b>remoção de encurtadores e plataformas de links/hospedagem</b> nas duas classes (pela string do domínio não dá para julgar o destino); (4) <b>limite de URLs de phishing por domínio registrável</b> (amostra com semente); (5) balanceamento por subamostragem da classe majoritária (RF13); (6) divisão estratificada em treino, validação e teste, agrupada por domínio registrável (RF14).")]
     if d:
         rows = [["Etapa", "PhishTank", "Tranco (amostra)"]]
         for k, lab in [("bruto", "Registros brutos"), ("apos_remover_vazios", "Após remover vazios"), ("apos_duplicatas_exatas", "Após duplicatas exatas"),
                        ("apos_remover_malformadas", "Após remover malformadas"), ("apos_duplicatas_normalizadas", "Após duplicatas pós-normalização"),
+                       ("apos_remover_encurtadores_plataformas", "Após remover encurtadores/plataformas"),
                        ("apos_limite_por_dominio", f"Após limite de {d.get('limite_urls_por_dominio', '-')} URLs por domínio")]:
             if k in d["limpeza_phishtank"] or k in d["limpeza_tranco"]:
                 rows.append([lab, d["limpeza_phishtank"].get(k, "-"), d["limpeza_tranco"].get(k, "-")])
+        rp = d.get("removidas_encurtadores_plataformas")
+        if rp:
+            rows.append(["Removidas como encurtador/plataforma", rp["phishtank"], f"{rp[[k for k in rp if k.startswith('tranco')][0]]} (no top da Tranco, antes da amostra)"])
         S += [table(rows, [7, 4, 4]), Spacer(1, 4),
               P(f"Tamanhos finais: treino {d['tamanhos']['train']}, validação {d['tamanhos']['val']}, teste {d['tamanhos']['test']}, phishing temporal {d['tamanhos']['temporal_phishing']}. Proporção de phishing: treino {pct1(d['proporcao_phishing']['train'])}, validação {pct1(d['proporcao_phishing']['val'])}, teste {pct1(d['proporcao_phishing']['test'])}. Domínios em comum entre treino e teste: {d['dominios_em_comum_train_test']}.")]
         if d.get("limite_urls_por_dominio"):
@@ -353,7 +388,8 @@ def build(url, out, repo=""):
     else:
         S.append(pend("contagens de limpeza e tamanhos dos conjuntos serão preenchidos após executar <font face='Courier'>python -m phishdet.data</font> com os dados reais."))
     S += [P("2.3 Riscos específicos dos dados e mitigações", H2)] + bullets([
-        "<b>Viés de origem:</b> a Tranco contém só domínios e o PhishTank contém URLs completas. Para impedir o atalho 'tem caminho = phishing', o modelo usa características de <b>domínio</b>; as de caminho e o esquema (https) são calculadas e testadas, mas ficam fora do treino. Domínios da Tranco recebem 'www.' em 50% dos casos (semente fixa) para que 'ter subdomínio' não seja atalho. A importância das características é inspecionada (CT-M11).",
+        "<b>Viés de origem:</b> a Tranco contém só domínios e o PhishTank contém URLs completas. Para impedir o atalho 'tem caminho = phishing', o modelo usa características de <b>domínio</b>; as de caminho e o esquema (https) são calculadas e testadas, mas ficam fora do treino. Atalhos de coleta removidos: (a) o 'www.' inicial é <b>ignorado</b> nas características de domínio (antes, 'www.' era inserido artificialmente em 50% dos legítimos); (b) a classe legítima vem da Tranco <b>com subdomínios</b> (antes, nenhum legítimo tinha subdomínio); (c) encurtadores e plataformas de links/hospedagem, quase sempre phishing no PhishTank, foram retirados das duas classes. A importância das características é inspecionada (CT-M11).",
+        "<b>Encurtadores e plataformas:</b> no app, esses endereços não são classificados; o usuário recebe a mensagem 'o destino não pode ser avaliado pelo endereço; tenha cautela', sem rótulo de legítimo. A lista é pública e incompleta: serviços fora dela são classificados normalmente.",
         "<b>Concentração por domínio:</b> poucos domínios com milhares de URLs dominariam um conjunto inteiro; cada domínio registrável contribui com no máximo 20 URLs de phishing (seção 2.2).",
         "<b>Vazamento:</b> a divisão agrupa por domínio registrável (heurística própria, inclui sufixos como com.br e co.uk); nenhum domínio aparece em dois conjuntos (CT-M01).",
         "<b>Desatualização:</b> os 10% de phishing mais recentes (por data de submissão) formam um conjunto temporal, retirado do treino, para medir generalização (CT-M10).",
@@ -365,7 +401,7 @@ def build(url, out, repo=""):
           P("Foram escolhidos dois candidatos complementares: <b>Regressão Logística</b> (linear, simples e diretamente interpretável por coeficientes) e <b>Random Forest</b> (captura interações não lineares entre características, em geral mais forte em dados tabulares). Um <b>DummyClassifier</b> (estratificado) serve de baseline. Hiperparâmetros avaliados: C da Regressão Logística (0,1; 1; 10) e profundidade máxima da Random Forest (12 ou ilimitada, 200 árvores). Também foram avaliados, na mesma validação cruzada: n-gramas de caracteres (TF-IDF 2-4) do domínio registrável com Regressão Logística, HistGradientBoosting nas características de domínio, a combinação n-gramas + características com Regressão Logística e uma votação suave. <b>Critério de escolha</b>, decidido só pela validação cruzada: (1) a Random Forest só prevalece sobre a Regressão Logística se ganhar pelo menos 1 ponto percentual de recall de phishing, caso contrário prefere-se a Regressão Logística, pela simplicidade da explicação (RNF08); (2) outra família só substitui essa referência com recall pelo menos 1 p.p. maior <b>e</b> precisão no máximo 1 p.p. menor, vencendo o maior recall.")]
     xp = load("experimento_modelos.json")
     if xp:
-        S.append(P("<b>Experimento descartado (CT-M11).</b> Numa 1ª rodada, os n-gramas usavam o host completo e venceram na validação cruzada (recall 0,679 contra 0,630 da Random Forest). A inspeção dos coeficientes mostrou um atalho de coleta: os n-gramas de maior peso eram fronteiras de ponto, ou seja, contavam subdomínios, e no treino um legítimo (Tranco) nunca tem subdomínio. O modelo marcava mail.google.com e docs.python.org como phishing e foi descartado; o conjunto de teste foi consultado uma vez para ele antes do descarte. Com os n-gramas restritos ao domínio registrável, nenhum candidato cumpriu o critério e a Random Forest foi mantida (reports/experimento_modelos.json)."))
+        S.append(P("<b>Experimento descartado (CT-M11).</b> Numa 1ª rodada (versão anterior dos dados), os n-gramas usavam o host completo e venceram na validação cruzada (recall 0,679 contra 0,630 da Random Forest). A inspeção dos coeficientes mostrou um atalho de coleta: os n-gramas de maior peso eram fronteiras de ponto, ou seja, contavam subdomínios, e no treino um legítimo (Tranco) nunca tem subdomínio. O modelo marcava mail.google.com e docs.python.org como phishing e foi descartado; o conjunto de teste foi consultado uma vez para ele antes do descarte. Com os n-gramas restritos ao domínio registrável, nenhum candidato cumpriu o critério e a Random Forest foi mantida (reports/experimento_modelos.json)."))
     S += [P("2.6 Treinamento, teste e validação", H2)] + bullets([
         "<b>Holdout:</b> o conjunto de teste é separado antes de qualquer ajuste e usado uma única vez, na avaliação final.",
         "<b>Validação cruzada estratificada de 5 folds</b> agrupada por domínio, sobre o treino, com os mesmos folds e a mesma semente para os dois algoritmos (RF16).",
@@ -400,12 +436,13 @@ def build(url, out, repo=""):
     S += [P("2.8 Alinhamento com os princípios éticos do time", H2),
           table([["Princípio", "Como o processo de construção e o sistema o aplicam", "Evidência"]] + [list(r) for r in ETHICS], [3.2, 9.3, 4.0]),
           P("2.9 Limitações conhecidas", H2)] + bullets([
-        "Apenas a string da URL é analisada: golpes hospedados em plataformas legítimas, domínios legítimos comprometidos e URLs encurtadas podem não ser detectados.",
+        "Apenas a string da URL é analisada: domínios legítimos comprometidos e golpes em serviços de hospedagem fora das listas de plataformas podem não ser detectados. Encurtadores e plataformas listados não são classificados (só recebem aviso de cautela).",
         "Domínios legítimos de aparência atípica (muitos hífens, subdomínios ou palavras como 'bank') podem ser sinalizados por engano.",
-        "Domínios legítimos muito curtos ou com subdomínios de serviço também geram falsos positivos: no treino, hosts curtos são majoritariamente encurtadores e serviços 'link na bio' rotulados como phishing, e a Tranco não traz subdomínios. Exemplos medidos: google.com (0,65), gov.br (0,75), accounts.google.com (0,90), web.whatsapp.com (0,83) e internetbanking.caixa.gov.br (0,69) saem como potencialmente phishing.",
+        fpr_lim(m),
+        "Subdomínios de serviço legítimos ainda geram falsos positivos (subdomínio aparece em cerca de metade do phishing do treino e em 1/4 dos legítimos). Exemplos da lista de controle: mail.google.com, accounts.google.com, docs.python.org e outlook.live.com saem como potencialmente phishing (seção 2.10).",
         "A proporção 50/50 do treino difere da realidade; golpes mudam rápido e o modelo envelhece, exigindo retreino periódico.",
         "Sem características de caminho no treino, sinais presentes apenas no caminho da URL não são aproveitados.",
-        "Os resultados deste documento valem para as versões de dados registradas; metas não atingidas estão sinalizadas na seção 2.7."] + limitacoes_extras(m)) + [PageBreak()]
+        "Os resultados deste documento valem para as versões de dados registradas; metas não atingidas estão sinalizadas na seção 2.7."] + limitacoes_extras(m)) + comparacao_dados() + [PageBreak()]
 
     # ---- 3
     S += [P("3. Visão geral da arquitetura", H1),
@@ -418,6 +455,7 @@ def build(url, out, repo=""):
                  ["phishdet/data.py", "Leitura PhishTank/Tranco, limpeza, deduplicação, balanceamento, divisão por domínio e holdout temporal."],
                  ["phishdet/train.py", "Validação cruzada, comparação de modelos, baseline, avaliação, calibração, relatórios e persistência (Joblib)."],
                  ["phishdet/classify.py", "Carregamento do modelo, probabilidade, rótulo e explicação por oclusão (independente do algoritmo)."],
+                 ["phishdet/plataformas.py + dados/", "Listas de encurtadores e plataformas (CC-BY-SA-4.0, MPL-2.0 e complemento da equipe): removidas do treino e não classificadas no app."],
                  ["phishdet/ui_text.py", "Todos os textos exibidos, centralizados para revisão de linguagem (RNF18)."],
                  ["tests/", "Testes de unidade, integração e interface (pytest e Streamlit AppTest)."],
                  [".github/workflows/", "ci.yml roda o pytest a cada push; pages.yml copia web/index.html, app.py, src/ e models/ para _site/ e publica no GitHub Pages."]], [4, 12.5]), Spacer(1, 6),

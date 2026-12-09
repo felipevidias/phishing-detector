@@ -179,3 +179,23 @@ def test_CT_I05_texto_do_host_treino_inferencia(bundle):
     fr = model_frame(pd.DataFrame({"url": [url]}), bundle["feature_names"])
     assert fr[TEXT_FEATURE].iloc[0] == host_text(url)
     assert list(fr.columns) == list(bundle["feature_names"]) + [TEXT_FEATURE]
+
+
+def test_CT_M02_remove_encurtadores_e_plataformas():
+    from phishdet.data import drop_platforms
+    df = pd.DataFrame({"url": ["https://t.co/a", "https://x.github.io/", "https://exemplo.com/", "https://l.ead.me/b"]})
+    out, n = drop_platforms(df)
+    assert n == 3 and out["url"].tolist() == ["https://exemplo.com/"]
+
+
+def test_lista_de_controle_fixa(bundle):
+    import sys
+    from pathlib import Path
+    from phishdet import plataformas
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    from lista_controle import avaliar, carregar_lista
+    lista = carregar_lista()
+    assert 30 <= len(lista) <= 40 and len(set(lista)) == len(lista)
+    assert not [u for u in lista if plataformas.match(u.split("/")[0])]   # só sites, nenhum encurtador
+    r = avaliar(bundle, lista)                                              # só executa: sem limiar (qualitativa)
+    assert r["n"] == len(lista) and sum(r["contagem"].values()) == len(lista)

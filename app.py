@@ -7,7 +7,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 from phishdet import ui_text as T                                  # noqa: E402
-from phishdet.classify import ModelUnavailable, classify, load_bundle  # noqa: E402
+from phishdet.classify import ModelUnavailable, NotAssessable, classify, load_bundle  # noqa: E402
 from phishdet.features import InvalidURL                            # noqa: E402
 
 MODEL_PATH = os.environ.get("PHISHDET_MODEL", str(Path(__file__).parent / "models" / "model.joblib"))
@@ -48,6 +48,8 @@ with tab_analyze:
             render_result(classify(url, bundle))
         except InvalidURL as e:
             st.info(str(e))
+        except NotAssessable:
+            st.warning(f"**{T.PLATFORM_TITLE}**\n\n{T.PLATFORM_BODY}")
         except Exception:
             st.error(T.UNEXPECTED_ERROR)      # sem rastreamento técnico para o usuário (CT-U16)
 

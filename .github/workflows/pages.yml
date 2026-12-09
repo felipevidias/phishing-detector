@@ -22,10 +22,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Montar _site
         run: |
-          mkdir -p _site/src/phishdet _site/models
+          mkdir -p _site/src/phishdet/dados _site/models
           cp web/index.html _site/index.html
           cp app.py _site/
           cp src/phishdet/*.py _site/src/phishdet/
+          cp src/phishdet/dados/*.txt _site/src/phishdet/dados/
           cp models/model.joblib _site/models/
           touch _site/.nojekyll
           find _site -type f | sort

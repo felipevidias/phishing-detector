@@ -1,0 +1,35 @@
+# Lista de controle: sites legítimos conhecidos (checagem QUALITATIVA, separada da avaliação).
+# Fixada em 2026-12-08, ANTES das mudanças de dados/características, e nunca usada para escolher
+# modelos ou hiperparâmetros (essa escolha é só pela validação cruzada). Ver tools/lista_controle.py.
+google.com
+youtube.com
+gov.br
+www.gov.br
+uol.com.br
+accounts.google.com
+mail.google.com
+docs.google.com
+web.whatsapp.com
+internetbanking.caixa.gov.br
+caixa.gov.br
+nubank.com.br
+github.com
+wikipedia.org
+pt.wikipedia.org
+docs.python.org
+microsoft.com
+login.microsoftonline.com
+outlook.live.com
+apple.com
+icloud.com
+amazon.com.br
+mercadolivre.com.br
+itau.com.br
+bb.com.br
+bradesco.com.br
+globo.com
+g1.globo.com
+netflix.com
+instagram.com
+linkedin.com
+paypal.com

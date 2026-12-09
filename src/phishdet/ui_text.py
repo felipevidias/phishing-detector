@@ -14,6 +14,11 @@ LEGIT_BODY = ("O modelo não encontrou sinais fortes de risco. Isso é apenas um
               "não garante que o endereço seja seguro: continue atento ao remetente e ao conteúdo da página.")
 CONFIDENCE = "Nível de confiança do modelo (estimativa, não garantia): {pct:.0f}%"
 FACTORS_TITLE = "Por que o modelo chegou a esse resultado"
+PLATFORM_TITLE = "🔗 Endereço de encurtador ou plataforma de links/hospedagem"
+PLATFORM_BODY = ("O destino não pode ser avaliado pelo endereço: em serviços como encurtadores de link, geradores "
+                 "de QR code e plataformas de hospedagem, qualquer pessoa pode criar um link para qualquer lugar. "
+                 "Este endereço não foi classificado. Tenha cautela: só abra se confiar em quem enviou e confira "
+                 "o endereço de destino antes de informar senhas ou dados pessoais.")
 MODEL_UNAVAILABLE = ("O serviço de análise está temporariamente indisponível. "
                      "Tente novamente mais tarde.")
 UNEXPECTED_ERROR = "Não foi possível analisar este endereço. Verifique o texto digitado e tente novamente."
@@ -26,16 +31,24 @@ Ajudar pessoas a identificar endereços potencialmente maliciosos **antes** de a
 
 ### Como funciona
 Um modelo de Aprendizado de Máquina (Scikit-learn) analisa **apenas o texto do endereço**
-(tamanho, subdomínios, hífens, dígitos, uso de IP, entre outros). O sistema **não acessa a página**
+(tamanho, subdomínios, hífens, dígitos, uso de IP, entre outros). Endereços de **encurtadores e plataformas
+de links/hospedagem** (por exemplo, t.co, bit.ly ou sites em github.io) não são classificados, porque o
+endereço não revela o destino; nesses casos o sistema só pede cautela. O sistema **não acessa a página**
 indicada, **não armazena** os endereços informados e **não solicita dados pessoais**.
 
 ### Fontes de dados
 - Phishing: URLs verificadas do [PhishTank](https://phishtank.org/).
-- Legítimas: domínios da [Tranco List](https://tranco-list.eu/).
+- Legítimas: endereços populares, incluindo subdomínios, da [Tranco List](https://tranco-list.eu/).
+- Encurtadores: lista do projeto [url-shorteners](https://github.com/PeterDaveHello/url-shorteners), de Peter Dave Hello
+  e colaboradores ([CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
+- Plataformas de hospedagem: seção de domínios privados da [Public Suffix List](https://publicsuffix.org/)
+  ([MPL-2.0](https://mozilla.org/MPL/2.0/)).
 
 ### Limitações conhecidas
 - O resultado é uma estimativa e o modelo pode errar, tanto classificando um golpe como legítimo quanto o contrário.
 - Golpes hospedados em plataformas conhecidas, ou em domínios legítimos comprometidos, podem não ser detectados.
 - Os dados de treino têm proporção de classes diferente da realidade e os golpes mudam rapidamente.
-- Endereços legítimos incomuns (muito longos, com muitos hífens ou encurtadores) podem ser sinalizados por engano.
+- Endereços legítimos incomuns (muito longos, curtos, com muitos hífens ou subdomínios) podem ser sinalizados por engano.
+- A lista de encurtadores e plataformas vem de fontes públicas e não é completa: serviços que não estão nela são
+  classificados normalmente.
 """

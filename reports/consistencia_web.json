@@ -1,10 +1,10 @@
 {
-  "data": "2026-12-09T00:47:12+00:00",
+  "data": "2026-12-09T01:10:33+00:00",
   "site": "http://127.0.0.1:8765/",
   "stlite": "1.13.0",
   "pyodide": "314.0.3",
   "comparacao": "rótulo, confiança exibida (%, sem casas decimais, como na interface) e lista de fatores",
-  "tempo_carregamento_s": 20.5,
+  "tempo_carregamento_s": 24.1,
   "n": 10,
   "todos_iguais": true,
   "requisicoes_durante_analises": 0,
@@ -14,19 +14,19 @@
     {
       "url": "google.com",
       "local": {
-        "rotulo": "potencialmente phishing",
-        "confianca_pct": 65,
+        "rotulo": "provavelmente legítima",
+        "confianca_pct": 68,
         "fatores": [
-          "O conjunto de características se assemelha ao de golpes conhecidos, sem um fator isolado dominante."
+          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
         ],
-        "p_phishing": 0.651959,
+        "p_phishing": 0.317953,
         "url_normalizada": "http://google.com"
       },
       "web": {
-        "rotulo": "potencialmente phishing",
-        "confianca_pct": 65,
+        "rotulo": "provavelmente legítima",
+        "confianca_pct": 68,
         "fatores": [
-          "O conjunto de características se assemelha ao de golpes conhecidos, sem um fator isolado dominante."
+          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
         ]
       },
       "igual": true
@@ -35,16 +35,16 @@
       "url": "https://www.bb.com.br/",
       "local": {
         "rotulo": "provavelmente legítima",
-        "confianca_pct": 87,
+        "confianca_pct": 86,
         "fatores": [
           "Não foram encontrados sinais de risco comuns na estrutura do endereço."
         ],
-        "p_phishing": 0.128466,
+        "p_phishing": 0.143952,
         "url_normalizada": "https://www.bb.com.br/"
       },
       "web": {
         "rotulo": "provavelmente legítima",
-        "confianca_pct": 87,
+        "confianca_pct": 86,
         "fatores": [
           "Não foram encontrados sinais de risco comuns na estrutura do endereço."
         ]
@@ -55,18 +55,18 @@
       "url": "http://192.168.0.1/login@x",
       "local": {
         "rotulo": "potencialmente phishing",
-        "confianca_pct": 99,
+        "confianca_pct": 95,
         "fatores": [
           "O nome do domínio contém 8 dígitos.",
           "O endereço usa um número IP em vez de um nome de domínio.",
           "A URL contém o caractere '@', que pode disfarçar o destino real."
         ],
-        "p_phishing": 0.985512,
+        "p_phishing": 0.953103,
         "url_normalizada": "http://192.168.0.1/login@x"
       },
       "web": {
         "rotulo": "potencialmente phishing",
-        "confianca_pct": 99,
+        "confianca_pct": 95,
         "fatores": [
           "O nome do domínio contém 8 dígitos.",
           "O endereço usa um número IP em vez de um nome de domínio.",
@@ -78,25 +78,21 @@
     {
       "url": "http://a.b.c.d.secure-login-verify.xyz/conta",
       "local": {
-        "rotulo": "potencialmente phishing",
-        "confianca_pct": 98,
+        "rotulo": "provavelmente legítima",
+        "confianca_pct": 54,
         "fatores": [
-          "O nome do domínio é longo (31 caracteres).",
-          "O nome do domínio parece uma sequência aleatória de caracteres.",
-          "O endereço tem 4 níveis de subdomínio.",
-          "O nome do domínio contém 2 hífens."
+          "A terminação do domínio é frequentemente associada a golpes.",
+          "O domínio contém palavras típicas de golpes (como login ou verify)."
         ],
-        "p_phishing": 0.982259,
+        "p_phishing": 0.460182,
         "url_normalizada": "http://a.b.c.d.secure-login-verify.xyz/conta"
       },
       "web": {
-        "rotulo": "potencialmente phishing",
-        "confianca_pct": 98,
+        "rotulo": "provavelmente legítima",
+        "confianca_pct": 54,
         "fatores": [
-          "O nome do domínio é longo (31 caracteres).",
-          "O nome do domínio parece uma sequência aleatória de caracteres.",
-          "O endereço tem 4 níveis de subdomínio.",
-          "O nome do domínio contém 2 hífens."
+          "A terminação do domínio é frequentemente associada a golpes.",
+          "O domínio contém palavras típicas de golpes (como login ou verify)."
         ]
       },
       "igual": true
@@ -105,116 +101,116 @@
       "url": "https://bücher.de/",
       "local": {
         "rotulo": "provavelmente legítima",
-        "confianca_pct": 58,
+        "confianca_pct": 67,
         "fatores": [
-          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
+          "O domínio usa caracteres internacionais codificados (punycode)."
         ],
-        "p_phishing": 0.422956,
+        "p_phishing": 0.330461,
         "url_normalizada": "https://xn--bcher-kva.de/"
       },
       "web": {
         "rotulo": "provavelmente legítima",
-        "confianca_pct": 58,
-        "fatores": [
-          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
-        ]
-      },
-      "igual": true
-    },
-    {
-      "url": "https://bradesco.analisejuridicadigital.info",
-      "local": {
-        "rotulo": "potencialmente phishing",
-        "confianca_pct": 83,
-        "fatores": [
-          "O nome do domínio parece uma sequência aleatória de caracteres."
-        ],
-        "p_phishing": 0.834989,
-        "url_normalizada": "https://bradesco.analisejuridicadigital.info"
-      },
-      "web": {
-        "rotulo": "potencialmente phishing",
-        "confianca_pct": 83,
-        "fatores": [
-          "O nome do domínio parece uma sequência aleatória de caracteres."
-        ]
-      },
-      "igual": true
-    },
-    {
-      "url": "http://www.euroimmobiliaretallinn.net/der/der/index.html",
-      "local": {
-        "rotulo": "potencialmente phishing",
-        "confianca_pct": 96,
-        "fatores": [
-          "O nome do domínio é longo (30 caracteres)."
-        ],
-        "p_phishing": 0.960865,
-        "url_normalizada": "http://www.euroimmobiliaretallinn.net/der/der/index.html"
-      },
-      "web": {
-        "rotulo": "potencialmente phishing",
-        "confianca_pct": 96,
-        "fatores": [
-          "O nome do domínio é longo (30 caracteres)."
-        ]
-      },
-      "igual": true
-    },
-    {
-      "url": "https://tby.eb-sites.com/5490459053916160",
-      "local": {
-        "rotulo": "provavelmente legítima",
-        "confianca_pct": 53,
-        "fatores": [
-          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
-        ],
-        "p_phishing": 0.470859,
-        "url_normalizada": "https://tby.eb-sites.com/5490459053916160"
-      },
-      "web": {
-        "rotulo": "provavelmente legítima",
-        "confianca_pct": 53,
-        "fatores": [
-          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
-        ]
-      },
-      "igual": true
-    },
-    {
-      "url": "https://www.proscia.com",
-      "local": {
-        "rotulo": "provavelmente legítima",
-        "confianca_pct": 87,
-        "fatores": [
-          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
-        ],
-        "p_phishing": 0.134826,
-        "url_normalizada": "https://www.proscia.com"
-      },
-      "web": {
-        "rotulo": "provavelmente legítima",
-        "confianca_pct": 87,
-        "fatores": [
-          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
-        ]
-      },
-      "igual": true
-    },
-    {
-      "url": "https://www.assettocorsamods.io",
-      "local": {
-        "rotulo": "provavelmente legítima",
         "confianca_pct": 67,
         "fatores": [
+          "O domínio usa caracteres internacionais codificados (punycode)."
+        ]
+      },
+      "igual": true
+    },
+    {
+      "url": "https://accesstreamingtop.com/",
+      "local": {
+        "rotulo": "potencialmente phishing",
+        "confianca_pct": 50,
+        "fatores": [
+          "O conjunto de características se assemelha ao de golpes conhecidos, sem um fator isolado dominante."
+        ],
+        "p_phishing": 0.502254,
+        "url_normalizada": "https://accesstreamingtop.com/"
+      },
+      "web": {
+        "rotulo": "potencialmente phishing",
+        "confianca_pct": 50,
+        "fatores": [
+          "O conjunto de características se assemelha ao de golpes conhecidos, sem um fator isolado dominante."
+        ]
+      },
+      "igual": true
+    },
+    {
+      "url": "https://www.saway-pl-tallboots.shop/",
+      "local": {
+        "rotulo": "potencialmente phishing",
+        "confianca_pct": 88,
+        "fatores": [
+          "O nome do domínio contém 2 hífens."
+        ],
+        "p_phishing": 0.879939,
+        "url_normalizada": "https://www.saway-pl-tallboots.shop/"
+      },
+      "web": {
+        "rotulo": "potencialmente phishing",
+        "confianca_pct": 88,
+        "fatores": [
+          "O nome do domínio contém 2 hífens."
+        ]
+      },
+      "igual": true
+    },
+    {
+      "url": "http://m.gamazing.co/uk/endpage?SID=%22%2F%3E%3Cimg%20src%3D%22https%3A%2F%2Fgoogle.com%2FF1e4Sw1qd82ja.jpg%22%20onerror%3D%22window.location%3DdecodeURIComponent%28atob%28%27Njg3NDc0NzA3MzNhMmYyZjc4Njk2MTYyNzQ3NDZhNmI2MTZhMmU3MDM1Nzk2YTZjNjYzMzMxNzczNjY4NzY2NTMxMzI3OTZiNzQ3NTc3NmQ2NTZlNmI3OTdhMzAzNzZlNmIyZTZjNjE3NDJmNjU3MjZlNjU3NTY1NzI2ZTJlNzA2ODcw%27%29.replace%28%2F%28..%29%2Fg%2C%20%27%25%241%27%29%29%3B%22%3E",
+      "local": {
+        "rotulo": "provavelmente legítima",
+        "confianca_pct": 50,
+        "fatores": [
           "Não foram encontrados sinais de risco comuns na estrutura do endereço."
         ],
-        "p_phishing": 0.333073,
-        "url_normalizada": "https://www.assettocorsamods.io"
+        "p_phishing": 0.496114,
+        "url_normalizada": "http://m.gamazing.co/uk/endpage?SID=%22%2F%3E%3Cimg%20src%3D%22https%3A%2F%2Fgoogle.com%2FF1e4Sw1qd82ja.jpg%22%20onerror%3D%22window.location%3DdecodeURIComponent%28atob%28%27Njg3NDc0NzA3MzNhMmYyZjc4Njk2MTYyNzQ3NDZhNmI2MTZhMmU3MDM1Nzk2YTZjNjYzMzMxNzczNjY4NzY2NTMxMzI3OTZiNzQ3NTc3NmQ2NTZlNmI3OTdhMzAzNzZlNmIyZTZjNjE3NDJmNjU3MjZlNjU3NTY1NzI2ZTJlNzA2ODcw%27%29.replace%28%2F%28..%29%2Fg%2C%20%27%25%241%27%29%29%3B%22%3E"
       },
       "web": {
         "rotulo": "provavelmente legítima",
-        "confianca_pct": 67,
+        "confianca_pct": 50,
+        "fatores": [
+          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
+        ]
+      },
+      "igual": true
+    },
+    {
+      "url": "https://ext-approach.yahoo.co.jp",
+      "local": {
+        "rotulo": "provavelmente legítima",
+        "confianca_pct": 65,
+        "fatores": [
+          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
+        ],
+        "p_phishing": 0.345172,
+        "url_normalizada": "https://ext-approach.yahoo.co.jp"
+      },
+      "web": {
+        "rotulo": "provavelmente legítima",
+        "confianca_pct": 65,
+        "fatores": [
+          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
+        ]
+      },
+      "igual": true
+    },
+    {
+      "url": "https://creanova.org",
+      "local": {
+        "rotulo": "provavelmente legítima",
+        "confianca_pct": 69,
+        "fatores": [
+          "Não foram encontrados sinais de risco comuns na estrutura do endereço."
+        ],
+        "p_phishing": 0.307639,
+        "url_normalizada": "https://creanova.org"
+      },
+      "web": {
+        "rotulo": "provavelmente legítima",
+        "confianca_pct": 69,
         "fatores": [
           "Não foram encontrados sinais de risco comuns na estrutura do endereço."
         ]

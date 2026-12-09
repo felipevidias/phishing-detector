@@ -1,0 +1,10 @@
+# Complemento mantido pelo time: encurtadores/plataformas que não estão nas listas públicas usadas.
+# Critério: só entram domínios indicados explicitamente pelo time, com o motivo. Não acrescentar domínios
+# escolhidos a partir dos dados de treino (isso enviesaria a avaliação).
+# Indicados pelo time em 2026-12-08:
+#   linkin.bio  - serviço de "link na bio" (página com links para outros destinos)
+#   ead.me      - gerador de QR codes com redirecionamento (l.ead.me)
+#   q-r.to      - gerador de QR codes com redirecionamento
+ead.me
+linkin.bio
+q-r.to

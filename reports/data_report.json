@@ -1,32 +1,39 @@
 {
   "seed": 42,
   "limite_urls_por_dominio": 20,
-  "dominios_phishing": 5164,
+  "dominios_phishing": 4997,
+  "removidas_encurtadores_plataformas": {
+    "phishtank": 22072,
+    "tranco_top_500000": 10460,
+    "dominios_nas_listas": 5071
+  },
+  "tranco_hosts_com_subdominio_na_amostra": 0.2249,
   "limpeza_phishtank": {
     "bruto": 42166,
     "apos_remover_vazios": 42166,
     "apos_duplicatas_exatas": 42164,
     "apos_remover_malformadas": 42132,
     "apos_duplicatas_normalizadas": 42050,
-    "apos_limite_por_dominio": 9447
+    "apos_remover_encurtadores_plataformas": 19978,
+    "apos_limite_por_dominio": 8117
   },
   "limpeza_tranco": {
-    "bruto": 9447,
-    "apos_remover_vazios": 9447,
-    "apos_duplicatas_exatas": 9447,
-    "apos_remover_malformadas": 9447,
-    "apos_duplicatas_normalizadas": 9447
+    "bruto": 8117,
+    "apos_remover_vazios": 8117,
+    "apos_duplicatas_exatas": 8117,
+    "apos_remover_malformadas": 8115,
+    "apos_duplicatas_normalizadas": 8115
   },
   "tamanhos": {
-    "train": 11450,
-    "val": 2289,
-    "test": 2291,
-    "temporal_phishing": 944
+    "train": 10184,
+    "val": 2036,
+    "test": 2036,
+    "temporal_phishing": 811
   },
   "proporcao_phishing": {
     "train": 0.5,
-    "val": 0.5002,
-    "test": 0.4998
+    "val": 0.5,
+    "test": 0.5
   },
   "dominios_em_comum_train_test": 0,
   "dominios_em_comum_train_val": 0,

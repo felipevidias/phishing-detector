@@ -107,7 +107,9 @@ def host_text(url: str) -> str:
 def extract_features(url: str) -> dict:
     """Recebe URL já normalizada; devolve dicionário com ALL_FEATURES, nessa ordem."""
     p = urlsplit(url)
-    host = (p.hostname or "").lower()
+    # 'www.' inicial é ignorado nas características de domínio: não diz nada sobre risco e, como a
+    # presença dele difere entre as fontes de dados, viraria atalho de coleta (CT-M11).
+    host = (p.hostname or "").lower().removeprefix("www.")
     ip = _is_ipv4(host)
     labels = host.split(".")
     tld = "" if ip else labels[-1]
